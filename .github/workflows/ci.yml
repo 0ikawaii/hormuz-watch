@@ -20,7 +20,7 @@ jobs:
 
       - name: Install test dependencies
         run: |
-          pip install pandas numpy loguru python-dotenv statsmodels scipy \
+          pip install requests pandas numpy loguru python-dotenv statsmodels scipy \
                       fastapi python-jose passlib bcrypt python-multipart sqlalchemy \
                       pytest
 
