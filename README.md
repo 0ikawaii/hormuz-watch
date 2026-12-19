@@ -37,7 +37,7 @@ hormuz_watch/
 
 ```bash
 git clone https://github.com/yourname/hormuz-watch.git
-cd hormuz_watch
+cd hormuz-watch
 python -m venv venv
 source venv/bin/activate        # Windows: venv\Scripts\activate
 pip install -r requirements.txt
@@ -96,7 +96,7 @@ Every data endpoint is rate-limited by account tier — 30 req/min on `free`, 15
 
 ```bash
 pip install dbt-postgres
-cp dbt/profiles.yml.example dbt/profiles.yml   # see its header comment for full setup
+cp dbt/profiles.yml.example dbt/profiles.yml
 # Add SUPABASE_DB_HOST / PORT / USER / PASSWORD / NAME to .env — get these
 # from Supabase dashboard -> Project Settings -> Database -> Connection string
 # (a DIRECT Postgres connection, different from SUPABASE_URL/SUPABASE_KEY)

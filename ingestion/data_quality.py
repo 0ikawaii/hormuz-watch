@@ -16,6 +16,7 @@ DATASET_RULES = {
         "ranges": {"brent_usd": (0, 300), "wti_usd": (-50, 300)},
         "date_column": "date",
         "max_staleness_days": 10,
+        "column_max_lag_days": {"brent_usd": 10, "wti_usd": 10},
     },
     "eia_gulf_imports.csv": {
         "required_columns": ["date", "country", "imports_mb"],
@@ -61,6 +62,11 @@ DATASET_RULES = {
         "ranges": {"brent_price_usd": (0, 300), "wti_price_usd": (-50, 300)},
         "date_column": "date",
         "max_staleness_days": 5,
+        "column_max_lag_days": {
+            "brent_price_usd": 10, "wti_price_usd": 10, "natgas_henry_hub": 10,
+            "epu_us_daily": 10, "ppi_crude_petroleum": 100, "epu_global": 100,
+            "us_cpi": 100, "ppi_all_commodities": 100,
+        },
     },
     "newsapi_hormuz_articles.csv": {
         "required_columns": ["date", "title", "url"],
@@ -73,6 +79,7 @@ DATASET_RULES = {
         "ranges": {"wti_usd_av": (-50, 300), "brent_usd_av": (0, 300), "natgas_usd_av": (0, 100)},
         "date_column": "date",
         "max_staleness_days": 10,
+        "column_max_lag_days": {"wti_usd_av": 10, "brent_usd_av": 10},
     },
     "alphavantage_fx.csv": {
         "required_columns": ["date"],
@@ -167,7 +174,33 @@ def validate(df: pd.DataFrame, filename: str, report: DataQualityReport = None) 
         record("no_future_dates", len(future) == 0,
                f"{len(future)} rows with future dates" if len(future) else "ok")
 
+        for col, max_lag in rules.get("column_max_lag_days", {}).items():
+            if col not in df.columns:
+                continue
+            last_change = last_value_change(df[date_col], df[col])
+            if last_change is None or dates.empty:
+                record(f"column_stale_{col}", False, "no values found")
+                continue
+            lag = (dates.max().normalize() - last_change.normalize()).days
+            record(f"column_stale_{col}", lag <= max_lag,
+                   f"value last changed {last_change.date()}, {lag}d before the file's "
+                   f"latest date (max {max_lag}d)")
+
     return results
+
+
+def last_value_change(date_series: pd.Series, value_series: pd.Series):
+    dates = pd.to_datetime(date_series, errors="coerce")
+    if getattr(dates.dt, "tz", None) is not None:
+        dates = dates.dt.tz_convert("UTC").dt.tz_localize(None)
+    frame = pd.DataFrame({
+        "date": dates,
+        "value": pd.to_numeric(value_series, errors="coerce"),
+    }).dropna().sort_values("date")
+    if frame.empty:
+        return None
+    changed = frame[frame["value"].ne(frame["value"].shift())]
+    return changed["date"].max()
 
 
 def validate_raw_dir() -> DataQualityReport:

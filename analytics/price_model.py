@@ -6,7 +6,7 @@ import numpy as np
 import pandas as pd
 from loguru import logger
 
-from model_validation import chronological_split, rmse, naive_baseline_forecast, granger_causality
+from model_validation import chronological_split, rmse, compare_to_baselines, granger_causality
 
 warnings.filterwarnings("ignore")
 
@@ -80,30 +80,34 @@ def run_out_of_sample_validation(df: pd.DataFrame, max_lags: int = 5, test_fract
 
     fitted, lag_order = run_var_model(train, max_lags=max_lags)
 
-    last_train_values = train[["hri_diff", "brent_returns"]].values[-lag_order:]
-    forecast = fitted.forecast(last_train_values, steps=len(test))
-    predicted_returns = forecast[:, 1]
+    cols = ["hri_diff", "brent_returns"]
+    full = pd.concat([train[cols], test[cols]], ignore_index=True).values
+    predicted_returns = []
+    for i in range(len(train), len(full)):
+        step = fitted.forecast(full[i - lag_order:i], steps=1)
+        predicted_returns.append(step[0, 1])
     actual_returns = test["brent_returns"].values
 
     var_rmse = rmse(actual_returns, predicted_returns)
-    baseline = naive_baseline_forecast(train, test, "brent_returns")
+    comparison = compare_to_baselines(var_rmse, train, test, "brent_returns")
+    beats = comparison["beats_baseline"]
 
     return {
         "test_fraction": test_fraction,
         "n_train": len(train),
         "n_test": len(test),
         "lag_order_used": lag_order,
+        "forecast_method": "one-step-ahead (each day forecast from the actual previous days)",
         "var_rmse": round(var_rmse, 5),
-        "baseline_rmse": baseline["rmse"],
-        "var_beats_baseline": var_rmse < baseline["rmse"],
-        "improvement_pct": (
-            round((1 - var_rmse / baseline["rmse"]) * 100, 2) if baseline["rmse"] else None
-        ),
+        "baseline_method": comparison["baseline_method"],
+        "baseline_rmse": comparison["baseline_rmse"],
+        "var_beats_baseline": beats,
+        "improvement_pct": comparison["improvement_pct"],
+        "persistence_baseline_rmse": comparison["persistence_baseline_rmse"],
         "interpretation": (
-            f"VAR RMSE {var_rmse:.5f} vs naive-baseline RMSE {baseline['rmse']:.5f} "
-            f"on held-out brent_returns — VAR "
-            f"{'outperforms' if var_rmse < baseline['rmse'] else 'does NOT outperform'} "
-            "a simple 'tomorrow=today' forecast."
+            f"VAR RMSE {var_rmse:.5f} vs no-change baseline RMSE {comparison['baseline_rmse']:.5f} "
+            f"on held-out daily Brent returns ({comparison['improvement_pct']:+.2f}%). The VAR "
+            f"{'beats' if beats else 'does NOT beat'} simply assuming tomorrow's price equals today's."
         ),
     }
 

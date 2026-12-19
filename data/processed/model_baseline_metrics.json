@@ -1,5 +1,5 @@
 {
-  "var_rmse": 4.57276,
-  "xgboost_rmse": 5.62166,
-  "hri_mean_last_30d": 57.068
+  "var_rmse": 4.64349,
+  "xgboost_rmse": 4.73744,
+  "hri_mean_last_30d": 33.94366666666667
 }

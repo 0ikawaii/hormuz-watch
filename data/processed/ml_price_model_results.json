@@ -1,7 +1,7 @@
 {
   "model_info": {
     "model": "XGBoost Regressor",
-    "n_train": 399,
+    "n_train": 397,
     "n_test": 99,
     "features": [
       "hri_score_lag1",
@@ -15,16 +15,19 @@
       "brent_returns_lag3"
     ]
   },
-  "xgboost_rmse": 5.62166,
-  "baseline_rmse": 6.65074,
-  "xgboost_beats_baseline": true,
+  "xgboost_rmse": 4.73744,
+  "baseline_method": "no change (price tomorrow = price today, i.e. 0% return)",
+  "baseline_rmse": 4.65752,
+  "xgboost_beats_baseline": false,
+  "improvement_pct": -1.72,
+  "persistence_baseline_rmse": 6.63564,
   "top_feature_importances": {
-    "brent_returns_lag1": 0.1296,
-    "hri_score_lag2": 0.1256,
-    "hri_score_lag1": 0.1202,
-    "brent_returns_lag3": 0.1174,
-    "hri_diff_lag3": 0.1101
+    "brent_returns_lag1": 0.1403,
+    "hri_score_lag3": 0.1163,
+    "hri_score_lag2": 0.1132,
+    "brent_returns_lag2": 0.1112,
+    "hri_diff_lag2": 0.1094
   },
-  "note": "VAR (price_model.py) forecasts brent_returns from HRI/price dynamics over a rolling horizon; this model predicts next-day returns from explicit lag features. Both RMSEs are on brent_returns %, so comparable in scale, but the two experiments aren't identically designed \u2014 treat as directional evidence for the econometric-vs-ML comparison, not a strict benchmark.",
-  "interpretation": "XGBoost RMSE 5.62166 vs naive-baseline RMSE 6.65074 on next-day Brent returns \u2014 XGBoost outperforms a simple persistence forecast on held-out data."
+  "note": "Both this model and the VAR (price_model.py) make one-step-ahead forecasts of daily Brent returns and are scored against the same no-change baseline, but their test windows differ slightly because of the lag features, so compare them as directional evidence rather than a strict benchmark.",
+  "interpretation": "XGBoost RMSE 4.73744 vs no-change baseline RMSE 4.65752 on held-out next-day Brent returns (-1.72%). XGBoost does NOT beat simply assuming tomorrow's price equals today's."
 }

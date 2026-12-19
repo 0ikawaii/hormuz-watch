@@ -28,8 +28,9 @@ METHODOLOGY_DOCS = [
             "produces an Impulse Response Function (how Brent responds to a 1-unit HRI shock "
             "over 10 days), a Variance Decomposition (what fraction of Brent's variance is "
             "explained by HRI shocks vs its own momentum), and a naive 7-day forecast. The "
-            "model is validated out-of-sample (80/20 chronological split) against a naive "
-            "'tomorrow=today' baseline, and a Granger causality test checks whether HRI "
+            "model is validated out-of-sample (80/20 chronological split, one-step-ahead "
+            "forecasts) against a no-change baseline that assumes tomorrow's Brent price "
+            "equals today's (a 0% return), and a Granger causality test checks whether HRI "
             "actually helps predict Brent returns beyond Brent's own past."
         ),
     },
@@ -39,7 +40,7 @@ METHODOLOGY_DOCS = [
             "As a machine-learning comparison to the econometric VAR model, an XGBoost "
             "regressor is trained on lagged HRI level/diff and Brent return features to "
             "predict next-day Brent returns, evaluated on the same chronological "
-            "train/test split and the same naive baseline, so the project can honestly "
+            "train/test split and the same no-change baseline, so the project can honestly "
             "compare an econometric approach vs a machine-learning approach."
         ),
     },

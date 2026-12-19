@@ -29,43 +29,42 @@ def load_oil_prices() -> pd.DataFrame:
     return df
 
 
+PRICE_FILL_DAYS = 3
+
+
 def compute_news_component(df_gdelt: pd.DataFrame) -> pd.Series:
-    vol = df_gdelt["article_count"].fillna(0)
+    vol = df_gdelt["article_count"].astype(float)
     rolling_mean = vol.rolling(window=30, min_periods=5).mean()
-    rolling_std  = vol.rolling(window=30, min_periods=5).std().replace(0, np.nan)
+    rolling_std  = vol.rolling(window=30, min_periods=5).std()
 
-    z = (vol - rolling_mean) / rolling_std
-    z = z.fillna(0).clip(lower=-2, upper=4)
+    z = (vol - rolling_mean) / rolling_std.replace(0, np.nan)
+    z = z.mask(rolling_std.eq(0) & rolling_mean.notna(), 0)
+    z = z.clip(lower=-2, upper=4)
 
-    scaled = ((z + 2) / 6 * 100).clip(0, 100)
-    return scaled
+    return ((z + 2) / 6 * 100).clip(0, 100)
 
 
 def compute_tone_component(df_gdelt: pd.DataFrame) -> pd.Series:
-    tone = df_gdelt["avg_tone"].fillna(0)
-
-    clipped = tone.clip(-10, 5)
-    scaled = ((5 - clipped) / 15 * 100).clip(0, 100)
-    return scaled
+    clipped = df_gdelt["avg_tone"].astype(float).clip(-10, 5)
+    return ((5 - clipped) / 15 * 100).clip(0, 100)
 
 
 def compute_volatility_component(df_prices: pd.DataFrame, price_col: str = "brent_usd") -> pd.Series:
-    prices = df_prices[price_col].ffill()
-    returns = prices.pct_change()
+    prices = df_prices[price_col].astype(float)
+    returns = prices.pct_change(fill_method=None)
     rolling_vol = returns.rolling(window=7, min_periods=3).std()
 
-    pct_rank = rolling_vol.rank(pct=True).fillna(0)
+    pct_rank = rolling_vol.rank(pct=True)
     return (pct_rank * 100).clip(0, 100)
 
 
 def compute_price_deviation_component(df_prices: pd.DataFrame, price_col: str = "brent_usd") -> pd.Series:
-    prices = df_prices[price_col].ffill()
+    prices = df_prices[price_col].astype(float)
     ma90 = prices.rolling(window=90, min_periods=10).mean()
-    deviation_pct = ((prices - ma90) / ma90 * 100).fillna(0)
+    deviation_pct = (prices - ma90) / ma90 * 100
 
     clipped = deviation_pct.clip(-15, 15)
-    scaled = ((clipped + 15) / 30 * 100).clip(0, 100)
-    return scaled
+    return ((clipped + 15) / 30 * 100).clip(0, 100)
 
 
 WEIGHTS = {
@@ -89,6 +88,63 @@ def classify_risk(score: float) -> str:
         return "Low"
 
 
+def build_components(df_prices: pd.DataFrame, df_gdelt: pd.DataFrame,
+                     price_col: str = "brent_usd") -> pd.DataFrame:
+    frames = []
+
+    if not df_gdelt.empty:
+        g = (df_gdelt.dropna(subset=["date"]).sort_values("date")
+             .drop_duplicates(subset="date", keep="last").reset_index(drop=True))
+        frames.append(pd.DataFrame({
+            "date": g["date"],
+            "news_component": compute_news_component(g),
+            "tone_component": compute_tone_component(g),
+        }))
+
+    if not df_prices.empty and price_col in df_prices.columns:
+        p = (df_prices[["date", price_col]].dropna().sort_values("date")
+             .drop_duplicates(subset="date", keep="last").reset_index(drop=True))
+        if not p.empty:
+            frames.append(pd.DataFrame({
+                "date": p["date"],
+                "volatility_component": compute_volatility_component(p, price_col),
+                "price_dev_component": compute_price_deviation_component(p, price_col),
+                "brent_usd": p[price_col],
+            }))
+
+    if not frames:
+        return pd.DataFrame()
+
+    df = frames[0]
+    for frame in frames[1:]:
+        df = pd.merge(df, frame, on="date", how="outer")
+    df = df.sort_values("date").reset_index(drop=True)
+
+    for col in WEIGHTS:
+        if col not in df.columns:
+            df[col] = np.nan
+    if "brent_usd" not in df.columns:
+        df["brent_usd"] = np.nan
+
+    for col in ("volatility_component", "price_dev_component"):
+        df[col] = df[col].ffill(limit=PRICE_FILL_DAYS)
+
+    return df
+
+
+def score_components(df: pd.DataFrame) -> pd.DataFrame:
+    weights = pd.Series(WEIGHTS)
+    comps = df[list(WEIGHTS)].astype(float)
+    available_weight = comps.notna().mul(weights).sum(axis=1)
+
+    df = df.copy()
+    df["hri_score"] = (comps.fillna(0).mul(weights).sum(axis=1)
+                       / available_weight.replace(0, np.nan)).round(2)
+    df = df.dropna(subset=["hri_score"]).reset_index(drop=True)
+    df["risk_level"] = df["hri_score"].apply(classify_risk)
+    return df[["date", *WEIGHTS, "hri_score", "risk_level", "brent_usd"]]
+
+
 def build_risk_index() -> pd.DataFrame:
     logger.info("[RiskIndex] Building Hormuz Risk Index...")
 
@@ -99,64 +155,21 @@ def build_risk_index() -> pd.DataFrame:
         logger.error("[RiskIndex] No source data available. Run the ingestion pipeline first.")
         return pd.DataFrame()
 
-    if not df_gdelt.empty and not df_prices.empty:
-        df = pd.merge(df_prices, df_gdelt, on="date", how="outer")
-    elif not df_prices.empty:
-        df = df_prices.copy()
-        df["article_count"] = np.nan
-        df["avg_tone"] = np.nan
-    else:
-        df = df_gdelt.copy()
-        df["brent_usd"] = np.nan
-
-    df = df.sort_values("date").reset_index(drop=True)
-
-    components = pd.DataFrame({"date": df["date"]})
-
-    if "article_count" in df.columns and df["article_count"].notna().any():
-        components["news_component"] = compute_news_component(df)
-    else:
-        components["news_component"] = 0
-
-    if "avg_tone" in df.columns and df["avg_tone"].notna().any():
-        components["tone_component"] = compute_tone_component(df)
-    else:
-        components["tone_component"] = 0
-
-    price_col = "brent_usd" if "brent_usd" in df.columns and df["brent_usd"].notna().any() else None
-    if price_col:
-        components["volatility_component"] = compute_volatility_component(df, price_col)
-        components["price_dev_component"]  = compute_price_deviation_component(df, price_col)
-    else:
-        components["volatility_component"] = 0
-        components["price_dev_component"]  = 0
-
-    available = [c for c in WEIGHTS if components[c].abs().sum() > 0]
-    if not available:
+    components = build_components(df_prices, df_gdelt)
+    if components.empty:
         logger.error("[RiskIndex] No usable components — check your data files")
         return pd.DataFrame()
 
-    total_weight = sum(WEIGHTS[c] for c in available)
-    adjusted_weights = {c: WEIGHTS[c] / total_weight for c in available}
+    df = score_components(components)
 
-    logger.info(f"[RiskIndex] Using components: {available}")
-    logger.info(f"[RiskIndex] Adjusted weights: {adjusted_weights}")
+    coverage = df[list(WEIGHTS)].notna().mean().round(3).to_dict()
+    logger.info(f"[RiskIndex] Share of days each component is available: {coverage}")
 
-    components["hri_score"] = sum(
-        components[c] * w for c, w in adjusted_weights.items()
-    ).round(2)
+    logger.success(f"[RiskIndex] Built {len(df)} days of HRI scores")
+    logger.info(f"[RiskIndex] Latest score: {df['hri_score'].iloc[-1]:.1f} "
+               f"({df['risk_level'].iloc[-1]})")
 
-    components["risk_level"] = components["hri_score"].apply(classify_risk)
-
-    if price_col:
-        components["brent_usd"] = df[price_col].values
-
-    components = components.dropna(subset=["hri_score"])
-    logger.success(f"[RiskIndex] Built {len(components)} days of HRI scores")
-    logger.info(f"[RiskIndex] Latest score: {components['hri_score'].iloc[-1]:.1f} "
-               f"({components['risk_level'].iloc[-1]})")
-
-    return components
+    return df
 
 
 def save_risk_index(df: pd.DataFrame):

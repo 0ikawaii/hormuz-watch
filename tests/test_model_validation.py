@@ -43,3 +43,21 @@ def test_granger_causality_detects_a_known_causal_relationship():
 
     assert "error" not in result
     assert result["significant_at_5pct"] is True
+
+
+def test_no_change_baseline_predicts_zero_return():
+    from model_validation import no_change_baseline_forecast
+    test = pd.DataFrame({"r": [3.0, -4.0]})
+    result = no_change_baseline_forecast(test, "r")
+    assert result["rmse"] == pytest.approx(3.5355, abs=1e-3)
+
+
+def test_compare_to_baselines_uses_no_change_as_primary():
+    from model_validation import compare_to_baselines
+    train = pd.DataFrame({"r": [1.0, -1.0, 2.0]})
+    test = pd.DataFrame({"r": [1.0, -1.0]})
+    result = compare_to_baselines(0.5, train, test, "r")
+    assert result["baseline_rmse"] == pytest.approx(1.0)
+    assert result["beats_baseline"] is True
+    assert result["improvement_pct"] == pytest.approx(50.0)
+    assert result["persistence_baseline_rmse"] > result["baseline_rmse"]

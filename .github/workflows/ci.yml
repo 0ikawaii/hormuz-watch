@@ -20,12 +20,10 @@ jobs:
 
       - name: Install test dependencies
         run: |
-          cd hormuz_watch
           pip install pandas numpy loguru python-dotenv statsmodels scipy \
                       fastapi python-jose passlib bcrypt python-multipart sqlalchemy \
                       pytest
 
       - name: Run tests
         run: |
-          cd hormuz_watch
           pytest -v

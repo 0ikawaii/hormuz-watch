@@ -622,7 +622,7 @@ elif page == "🔮 Price Forecast":
             st.metric(
                 "VAR Out-of-Sample RMSE",
                 f"{oos['var_rmse']:.4f}",
-                f"{'beats' if oos['var_beats_baseline'] else 'worse than'} baseline "
+                f"{'beats' if oos['var_beats_baseline'] else 'worse than'} no-change baseline "
                 f"({oos['baseline_rmse']:.4f})",
             )
         else:
@@ -631,9 +631,9 @@ elif page == "🔮 Price Forecast":
     with col3:
         if ml_model_results:
             st.metric(
-                "XGBoost vs. Naive Baseline (RMSE)",
+                "XGBoost vs. No-Change Baseline (RMSE)",
                 f"{ml_model_results['xgboost_rmse']:.4f}",
-                f"{'beats' if ml_model_results['xgboost_beats_baseline'] else 'worse than'} baseline "
+                f"{'beats' if ml_model_results['xgboost_beats_baseline'] else 'worse than'} no-change baseline "
                 f"({ml_model_results['baseline_rmse']:.4f})",
             )
         else:

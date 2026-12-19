@@ -1,10 +1,59 @@
 {
-  "run_id": "20260715T153454Z",
-  "generated_at": "2026-07-15T15:34:54.902710+00:00",
-  "total_checks": 56,
-  "passed": 56,
-  "failed": 0,
-  "failures": [],
+  "run_id": "20261219T115635Z",
+  "generated_at": "2026-12-19T11:56:35.182242+00:00",
+  "total_checks": 68,
+  "passed": 60,
+  "failed": 8,
+  "failures": [
+    {
+      "dataset": "eia_oil_prices.csv",
+      "check": "freshness",
+      "passed": false,
+      "detail": "latest=2026-07-06, 166d old (max 10d)"
+    },
+    {
+      "dataset": "eia_gulf_imports.csv",
+      "check": "freshness",
+      "passed": false,
+      "detail": "latest=2026-04-01, 262d old (max 120d)"
+    },
+    {
+      "dataset": "eia_natgas_prices.csv",
+      "check": "freshness",
+      "passed": false,
+      "detail": "latest=2026-06-01, 201d old (max 45d)"
+    },
+    {
+      "dataset": "fred_economic_indicators.csv",
+      "check": "freshness",
+      "passed": false,
+      "detail": "latest=2026-07-14, 158d old (max 5d)"
+    },
+    {
+      "dataset": "fred_economic_indicators.csv",
+      "check": "column_stale_ppi_crude_petroleum",
+      "passed": false,
+      "detail": "value last changed 2015-12-01, 3878d before the file's latest date (max 100d)"
+    },
+    {
+      "dataset": "newsapi_hormuz_articles.csv",
+      "check": "freshness",
+      "passed": false,
+      "detail": "latest=2026-07-14, 158d old (max 3d)"
+    },
+    {
+      "dataset": "alphavantage_commodities.csv",
+      "check": "freshness",
+      "passed": false,
+      "detail": "latest=2026-07-06, 166d old (max 10d)"
+    },
+    {
+      "dataset": "alphavantage_fx.csv",
+      "check": "freshness",
+      "passed": false,
+      "detail": "latest=2026-07-15, 157d old (max 5d)"
+    }
+  ],
   "checks": [
     {
       "dataset": "eia_oil_prices.csv",
@@ -33,14 +82,26 @@
     {
       "dataset": "eia_oil_prices.csv",
       "check": "freshness",
-      "passed": true,
-      "detail": "latest=2026-07-06, 9d old (max 10d)"
+      "passed": false,
+      "detail": "latest=2026-07-06, 166d old (max 10d)"
     },
     {
       "dataset": "eia_oil_prices.csv",
       "check": "no_future_dates",
       "passed": true,
       "detail": "ok"
+    },
+    {
+      "dataset": "eia_oil_prices.csv",
+      "check": "column_stale_brent_usd",
+      "passed": true,
+      "detail": "value last changed 2026-07-06, 0d before the file's latest date (max 10d)"
+    },
+    {
+      "dataset": "eia_oil_prices.csv",
+      "check": "column_stale_wti_usd",
+      "passed": true,
+      "detail": "value last changed 2026-07-06, 0d before the file's latest date (max 10d)"
     },
     {
       "dataset": "eia_gulf_imports.csv",
@@ -63,8 +124,8 @@
     {
       "dataset": "eia_gulf_imports.csv",
       "check": "freshness",
-      "passed": true,
-      "detail": "latest=2026-04-01, 105d old (max 120d)"
+      "passed": false,
+      "detail": "latest=2026-04-01, 262d old (max 120d)"
     },
     {
       "dataset": "eia_gulf_imports.csv",
@@ -93,8 +154,8 @@
     {
       "dataset": "eia_natgas_prices.csv",
       "check": "freshness",
-      "passed": true,
-      "detail": "latest=2026-06-01, 44d old (max 45d)"
+      "passed": false,
+      "detail": "latest=2026-06-01, 201d old (max 45d)"
     },
     {
       "dataset": "eia_natgas_prices.csv",
@@ -106,7 +167,7 @@
       "dataset": "gdelt_daily_risk_timeline.csv",
       "check": "non_empty",
       "passed": true,
-      "detail": "30 rows"
+      "detail": "913 rows"
     },
     {
       "dataset": "gdelt_daily_risk_timeline.csv",
@@ -136,7 +197,7 @@
       "dataset": "gdelt_daily_risk_timeline.csv",
       "check": "freshness",
       "passed": true,
-      "detail": "latest=2026-07-14, 1d old (max 3d)"
+      "detail": "latest=2026-12-18, 1d old (max 3d)"
     },
     {
       "dataset": "gdelt_daily_risk_timeline.csv",
@@ -166,7 +227,7 @@
       "dataset": "gdelt_hormuz_events.csv",
       "check": "freshness",
       "passed": true,
-      "detail": "latest=2026-07-14, 1d old (max 3d)"
+      "detail": "latest=2026-12-18, 1d old (max 3d)"
     },
     {
       "dataset": "gdelt_hormuz_events.csv",
@@ -231,14 +292,62 @@
     {
       "dataset": "fred_economic_indicators.csv",
       "check": "freshness",
-      "passed": true,
-      "detail": "latest=2026-07-14, 1d old (max 5d)"
+      "passed": false,
+      "detail": "latest=2026-07-14, 158d old (max 5d)"
     },
     {
       "dataset": "fred_economic_indicators.csv",
       "check": "no_future_dates",
       "passed": true,
       "detail": "ok"
+    },
+    {
+      "dataset": "fred_economic_indicators.csv",
+      "check": "column_stale_brent_price_usd",
+      "passed": true,
+      "detail": "value last changed 2026-07-06, 8d before the file's latest date (max 10d)"
+    },
+    {
+      "dataset": "fred_economic_indicators.csv",
+      "check": "column_stale_wti_price_usd",
+      "passed": true,
+      "detail": "value last changed 2026-07-06, 8d before the file's latest date (max 10d)"
+    },
+    {
+      "dataset": "fred_economic_indicators.csv",
+      "check": "column_stale_natgas_henry_hub",
+      "passed": true,
+      "detail": "value last changed 2026-07-06, 8d before the file's latest date (max 10d)"
+    },
+    {
+      "dataset": "fred_economic_indicators.csv",
+      "check": "column_stale_epu_us_daily",
+      "passed": true,
+      "detail": "value last changed 2026-07-14, 0d before the file's latest date (max 10d)"
+    },
+    {
+      "dataset": "fred_economic_indicators.csv",
+      "check": "column_stale_ppi_crude_petroleum",
+      "passed": false,
+      "detail": "value last changed 2015-12-01, 3878d before the file's latest date (max 100d)"
+    },
+    {
+      "dataset": "fred_economic_indicators.csv",
+      "check": "column_stale_epu_global",
+      "passed": true,
+      "detail": "value last changed 2026-06-01, 43d before the file's latest date (max 100d)"
+    },
+    {
+      "dataset": "fred_economic_indicators.csv",
+      "check": "column_stale_us_cpi",
+      "passed": true,
+      "detail": "value last changed 2026-06-01, 43d before the file's latest date (max 100d)"
+    },
+    {
+      "dataset": "fred_economic_indicators.csv",
+      "check": "column_stale_ppi_all_commodities",
+      "passed": true,
+      "detail": "value last changed 2026-06-01, 43d before the file's latest date (max 100d)"
     },
     {
       "dataset": "newsapi_hormuz_articles.csv",
@@ -255,8 +364,8 @@
     {
       "dataset": "newsapi_hormuz_articles.csv",
       "check": "freshness",
-      "passed": true,
-      "detail": "latest=2026-07-14, 1d old (max 3d)"
+      "passed": false,
+      "detail": "latest=2026-07-14, 158d old (max 3d)"
     },
     {
       "dataset": "newsapi_hormuz_articles.csv",
@@ -297,14 +406,26 @@
     {
       "dataset": "alphavantage_commodities.csv",
       "check": "freshness",
-      "passed": true,
-      "detail": "latest=2026-07-06, 9d old (max 10d)"
+      "passed": false,
+      "detail": "latest=2026-07-06, 166d old (max 10d)"
     },
     {
       "dataset": "alphavantage_commodities.csv",
       "check": "no_future_dates",
       "passed": true,
       "detail": "ok"
+    },
+    {
+      "dataset": "alphavantage_commodities.csv",
+      "check": "column_stale_wti_usd_av",
+      "passed": true,
+      "detail": "value last changed 2026-07-06, 0d before the file's latest date (max 10d)"
+    },
+    {
+      "dataset": "alphavantage_commodities.csv",
+      "check": "column_stale_brent_usd_av",
+      "passed": true,
+      "detail": "value last changed 2026-07-06, 0d before the file's latest date (max 10d)"
     },
     {
       "dataset": "alphavantage_fx.csv",
@@ -333,8 +454,8 @@
     {
       "dataset": "alphavantage_fx.csv",
       "check": "freshness",
-      "passed": true,
-      "detail": "latest=2026-07-15, 0d old (max 5d)"
+      "passed": false,
+      "detail": "latest=2026-07-15, 157d old (max 5d)"
     },
     {
       "dataset": "alphavantage_fx.csv",

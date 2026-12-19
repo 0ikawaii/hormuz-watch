@@ -23,8 +23,8 @@
     ],
     "brent_response_to_hri_shock": [
       0.0,
-      0.0132,
-      -0.0006,
+      0.0103,
+      -0.0005,
       0.0,
       -0.0,
       0.0,
@@ -50,28 +50,28 @@
       10
     ],
     "pct_explained_by_hri_shocks": [
-      0.0464,
-      0.0467,
-      0.0467,
-      0.0467,
-      0.0467,
-      0.0467,
-      0.0467,
-      0.0467,
-      0.0467,
-      0.0467
+      0.0413,
+      0.0419,
+      0.0419,
+      0.0419,
+      0.0419,
+      0.0419,
+      0.0419,
+      0.0419,
+      0.0419,
+      0.0419
     ],
     "pct_explained_by_own_past": [
-      0.9536,
-      0.9533,
-      0.9533,
-      0.9533,
-      0.9533,
-      0.9533,
-      0.9533,
-      0.9533,
-      0.9533,
-      0.9533
+      0.9587,
+      0.9581,
+      0.9581,
+      0.9581,
+      0.9581,
+      0.9581,
+      0.9581,
+      0.9581,
+      0.9581,
+      0.9581
     ],
     "interpretation": "Shows what fraction of Brent price movement variance is explained by Hormuz Risk Index shocks vs. the price's own momentum, at each horizon."
   },
@@ -88,22 +88,22 @@
       "2026-07-13"
     ],
     "forecast_returns_pct": [
-      -0.0782,
-      -0.0033,
-      -0.0074,
-      -0.0071,
-      -0.0071,
-      -0.0071,
-      -0.0071
+      -0.0551,
+      -0.0043,
+      -0.0078,
+      -0.0076,
+      -0.0076,
+      -0.0076,
+      -0.0076
     ],
     "forecast_prices_usd": [
+      69.52,
+      69.52,
+      69.51,
       69.51,
       69.5,
       69.5,
-      69.49,
-      69.49,
-      69.48,
-      69.48
+      69.49
     ],
     "note": "This is a naive statistical forecast based on recent risk-price dynamics. It does NOT account for sudden geopolitical events not yet reflected in the data. Use as a directional indicator only."
   },
@@ -111,26 +111,29 @@
     "cause": "hri_diff",
     "effect": "brent_returns",
     "p_values_by_lag": {
-      "1": 0.70171,
-      "2": 0.86272,
-      "3": 0.40987,
-      "4": 0.50029,
-      "5": 0.51035
+      "1": 0.59416,
+      "2": 0.72836,
+      "3": 0.37011,
+      "4": 0.4143,
+      "5": 0.51962
     },
     "most_significant_lag": 3,
-    "min_p_value": 0.40987,
+    "min_p_value": 0.37011,
     "significant_at_5pct": false,
-    "interpretation": "Fails to reject the null that hri_diff does NOT Granger-cause brent_returns (best p-value 0.4099 at lag 3)."
+    "interpretation": "Fails to reject the null that hri_diff does NOT Granger-cause brent_returns (best p-value 0.3701 at lag 3)."
   },
   "out_of_sample_validation": {
     "test_fraction": 0.2,
     "n_train": 400,
     "n_test": 100,
     "lag_order_used": 1,
-    "var_rmse": 4.63544,
-    "baseline_rmse": 6.60309,
-    "var_beats_baseline": true,
-    "improvement_pct": 29.8,
-    "interpretation": "VAR RMSE 4.63544 vs naive-baseline RMSE 6.60309 on held-out brent_returns \u2014 VAR outperforms a simple 'tomorrow=today' forecast."
+    "forecast_method": "one-step-ahead (each day forecast from the actual previous days)",
+    "var_rmse": 4.64349,
+    "baseline_method": "no change (price tomorrow = price today, i.e. 0% return)",
+    "baseline_rmse": 4.63473,
+    "var_beats_baseline": false,
+    "improvement_pct": -0.19,
+    "persistence_baseline_rmse": 6.60309,
+    "interpretation": "VAR RMSE 4.64349 vs no-change baseline RMSE 4.63473 on held-out daily Brent returns (-0.19%). The VAR does NOT beat simply assuming tomorrow's price equals today's."
   }
 }

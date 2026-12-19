@@ -2,7 +2,6 @@ import json
 import sys
 from pathlib import Path
 
-import numpy as np
 import pandas as pd
 from loguru import logger
 
@@ -10,12 +9,9 @@ sys.path.insert(0, str(Path(__file__).parent.parent / "ingestion"))
 from eia_collector import EIACollector
 from gdelt_collector import GDELTCollector
 
-from risk_index import (
-    compute_news_component, compute_tone_component,
-    compute_volatility_component, compute_price_deviation_component,
-    WEIGHTS, classify_risk,
-)
+from risk_index import build_components, score_components
 
+RAW_DIR = Path(__file__).parent.parent / "data" / "raw"
 PROCESSED_DIR = Path(__file__).parent.parent / "data" / "processed"
 PROCESSED_DIR.mkdir(parents=True, exist_ok=True)
 
@@ -62,15 +58,45 @@ HISTORICAL_EVENTS = [
 ]
 
 
-def build_event_window_hri(event_date: str, pre_days: int = PRE_DAYS, post_days: int = POST_DAYS) -> pd.DataFrame:
+def load_local_brent_history() -> pd.DataFrame:
+    frames = []
+    eia_path = RAW_DIR / "eia_oil_prices.csv"
+    if eia_path.exists():
+        eia = pd.read_csv(eia_path, parse_dates=["date"])
+        if "brent_usd" in eia.columns:
+            frames.append(eia[["date", "brent_usd"]])
+    av_path = RAW_DIR / "alphavantage_commodities.csv"
+    if av_path.exists():
+        av = pd.read_csv(av_path, parse_dates=["date"])
+        if "brent_usd_av" in av.columns:
+            frames.append(av[["date", "brent_usd_av"]].rename(columns={"brent_usd_av": "brent_usd"}))
+    if not frames:
+        return pd.DataFrame()
+    df = pd.concat(frames, ignore_index=True).dropna()
+    return df.drop_duplicates(subset="date", keep="first").sort_values("date").reset_index(drop=True)
+
+
+def load_window_prices(start: str, end: str, history: pd.DataFrame) -> pd.DataFrame:
+    if not history.empty:
+        window = history[(history["date"] >= start) & (history["date"] <= end)]
+        if len(window) >= 10:
+            return window.reset_index(drop=True)
+    logger.info(f"[Backtest] No local Brent history for {start}..{end}; trying the EIA API")
+    return EIACollector().fetch_oil_prices_range(start, end)
+
+
+def build_event_window_hri(event_date: str, pre_days: int = PRE_DAYS, post_days: int = POST_DAYS,
+                           price_history: pd.DataFrame = None) -> pd.DataFrame:
     event_dt = pd.Timestamp(event_date)
     start = (event_dt - pd.Timedelta(days=pre_days)).strftime("%Y-%m-%d")
     end   = (event_dt + pd.Timedelta(days=post_days)).strftime("%Y-%m-%d")
 
     logger.info(f"[Backtest] Fetching historical window {start} to {end}...")
 
-    eia = EIACollector()
-    df_prices = eia.fetch_oil_prices_range(start, end)
+    if price_history is None:
+        price_history = load_local_brent_history()
+    price_start = (event_dt - pd.Timedelta(days=pre_days + 120)).strftime("%Y-%m-%d")
+    df_prices = load_window_prices(price_start, end, price_history)
 
     gdelt = GDELTCollector()
     df_gdelt, _ = gdelt.fetch_daily_event_counts_range(start, end)
@@ -79,46 +105,16 @@ def build_event_window_hri(event_date: str, pre_days: int = PRE_DAYS, post_days:
         logger.warning(f"[Backtest] No data available for window {start}..{end}")
         return pd.DataFrame()
 
-    if not df_gdelt.empty and not df_prices.empty:
-        df = pd.merge(df_prices, df_gdelt, on="date", how="outer").sort_values("date")
-    elif not df_prices.empty:
-        df = df_prices.copy()
-        df["article_count"] = np.nan
-        df["avg_tone"] = np.nan
-    else:
-        df = df_gdelt.copy()
-        df["brent_usd"] = np.nan
-
-    df = df.reset_index(drop=True)
-
-    components = pd.DataFrame({"date": df["date"]})
-    components["news_component"] = compute_news_component(df) if df["article_count"].notna().any() else 0
-    components["tone_component"] = compute_tone_component(df) if df["avg_tone"].notna().any() else 0
-
-    price_col = "brent_usd" if df["brent_usd"].notna().any() else None
-    if price_col:
-        components["volatility_component"] = compute_volatility_component(df, price_col)
-        components["price_dev_component"]  = compute_price_deviation_component(df, price_col)
-    else:
-        components["volatility_component"] = 0
-        components["price_dev_component"]  = 0
-
-    available = [c for c in WEIGHTS if components[c].abs().sum() > 0]
-    if not available:
+    components = build_components(df_prices, df_gdelt)
+    if components.empty:
         return pd.DataFrame()
 
-    total_weight = sum(WEIGHTS[c] for c in available)
-    adjusted = {c: WEIGHTS[c] / total_weight for c in available}
-    components["hri_score"] = sum(components[c] * w for c, w in adjusted.items()).round(2)
-    components["risk_level"] = components["hri_score"].apply(classify_risk)
-    if price_col:
-        components["brent_usd"] = df[price_col].values
-
-    return components
+    df = score_components(components)
+    return df[(df["date"] >= start) & (df["date"] <= end)].reset_index(drop=True)
 
 
-def score_event(event: dict) -> dict:
-    df = build_event_window_hri(event["date"])
+def score_event(event: dict, price_history: pd.DataFrame = None) -> dict:
+    df = build_event_window_hri(event["date"], price_history=price_history)
     if df.empty:
         return {**event, "status": "no_data"}
 
@@ -157,7 +153,8 @@ def run_backtest() -> dict:
                 "(each event downloads ~44 days of GDELT raw exports)")
     logger.info("=" * 50)
 
-    results = [score_event(ev) for ev in HISTORICAL_EVENTS]
+    price_history = load_local_brent_history()
+    results = [score_event(ev, price_history=price_history) for ev in HISTORICAL_EVENTS]
 
     ok_results = [r for r in results if r["status"] == "ok" and "hri_rose_at_event" in r]
     hit_rate = (

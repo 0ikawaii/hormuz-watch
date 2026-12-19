@@ -37,8 +37,14 @@ against historical outcomes.
 **Key assumptions:**
 - GDELT article count and tone are a reasonable proxy for geopolitical risk in the Hormuz region.
 - The four components are independently informative and additive — no interaction effects modeled.
-- Missing components get their weight redistributed proportionally, not treated as missing data
-  requiring imputation or a wider confidence interval.
+- Missing components get their weight redistributed proportionally **per day**, not treated as
+  missing data requiring imputation or a wider confidence interval. A day with no GDELT file is
+  scored from the two price components only; a day more than 3 days after the last price
+  observation is scored from the two news components only. Earlier versions filled missing news
+  days with a fixed placeholder (33.3), which pinned the score between ~20 and ~60.
+- GDELT history is backfilled from 2024-06-01 and accumulates daily. GDELT itself published no
+  daily files for 2025-06-14 to 2025-07-01 (the Israel–Iran war period), so those 18 days are
+  price-only scores.
 
 **Known limitations (documented in `PHASE2_SETUP.md` at design time, confirmed in practice):**
 - GDELT tone is noisy — a single viral non-Hormuz story can spike the News Volume component.
@@ -50,10 +56,13 @@ against historical outcomes.
   apparent precision whether it's built on 500 days of history or 15.
 
 **Validation performed:** Historical event backtest (`analytics/backtest.py`) against 6 real Gulf
-disruption events. Result (2026-07-15 run): HRI rose above its own pre-event 30-day baseline in
-5/6 events (83% hit rate) — Gulf of Oman tanker attacks, Stena Impero seizure, Abqaiq-Khurais
-attack, Soleimani strike, and the Houthi Red Sea escalation all showed elevated HRI; the Fujairah
-sabotage did not. **This is a responsiveness check, not a predictive-power claim** — it does not
+disruption events, rebuilt with the corrected GDELT filter and per-day weighting. Result
+(2026-12-19 run): HRI rose above its own pre-event 30-day baseline in 5/6 events (83% hit rate).
+The strongest responses were the Gulf of Oman tanker attacks (z = 3.26) and the Soleimani strike
+(z = 3.30). The Stena Impero seizure (z = 0.92), Abqaiq-Khurais attack (z = 0.68) and Houthi Red
+Sea escalation (z = 1.49) rose more weakly, and the Fujairah sabotage did not rise (z = −0.96).
+The size of the HRI response does not track the size of the Brent move: Abqaiq moved Brent the
+most (+11.7%) but got one of the weakest HRI responses. **This is a responsiveness check, not a predictive-power claim** — it does not
 show the HRI would have flagged risk *before* any of these events, only that it moved in the
 expected direction *at* them, using data collected years afterward (the raw GDELT/EIA history was
 fetched live in 2026, not observed in real time during 2019–2024).
@@ -87,15 +96,19 @@ variance decomposition, and a 7-day forecast.
 - The model does not, and cannot, account for a disruption event not yet reflected in the data —
   it is describing historical dynamics, not anticipating novel shocks.
 
-**Validation performed (2026-07-15 live run):** 80/20 chronological out-of-sample split. VAR RMSE
-on held-out Brent returns: **4.573**, vs. naive "tomorrow=today" baseline RMSE: **6.620** — VAR
-outperformed the baseline by ~31%. Granger causality test (HRI → Brent returns): **failed to
-reject the null** at the 5% level (best p-value 0.211 at lag 2) — i.e., **this run found no
-statistically significant evidence that HRI Granger-causes Brent returns**, even though the VAR
-beat the naive baseline on RMSE. Those two results are not contradictory (a model can out-forecast
-a naive baseline via momentum alone), but together they mean: **do not cite this model as evidence
-that Hormuz risk causes oil price movements** — the causality test doesn't support that claim on
-the data seen so far.
+**Validation performed (2026-12-19 run, price data through 2026-07-06):** 80/20 chronological
+out-of-sample split, one-step-ahead forecasts (each test day forecast from the actual previous
+days). VAR RMSE on held-out daily Brent returns: **4.643**, vs. a no-change baseline (tomorrow's
+price = today's, i.e. a 0% return) RMSE: **4.635** — the VAR is **0.19% worse** than the baseline.
+Granger causality test (HRI → Brent returns): **failed to reject the null** at the 5% level (best
+p-value 0.370 at lag 3). Together these mean: **the VAR has no out-of-sample forecasting skill, and
+this run found no statistically significant evidence that HRI Granger-causes Brent returns.** Do
+not cite this model as evidence that Hormuz risk causes oil price movements.
+
+The earlier "VAR beats baseline by ~31%" result compared a multi-step VAR forecast against a
+"tomorrow's return = today's return" baseline. Daily returns don't persist, so that baseline is
+much worse than simply predicting no change, and it overstated the model. The persistence RMSE is
+still recorded in `price_impact_results.json` as `persistence_baseline_rmse` for reference.
 
 **Do NOT use this model for:**
 - Any claim of causality between HRI and oil prices — see the Granger test result above.
@@ -115,19 +128,19 @@ more prone to overfitting on ~500 rows than the VAR's 1-lag-order model, given X
 larger effective parameter count (200 estimators, depth 3).
 
 **Known limitations:**
-- **Not the same experiment as the VAR model** — see the explicit caveat already in
-  `ml_price_model.py`'s output: VAR forecasts over a rolling horizon from HRI/price dynamics;
-  XGBoost predicts next-day returns from explicit lag features. Comparable in RMSE scale, not from
-  an identical design. Do not present the RMSE comparison as a controlled A/B test.
+- **Not quite the same experiment as the VAR model** — both now make one-step-ahead forecasts of
+  daily Brent returns against the same no-change baseline, but XGBoost's lag features shift its
+  test window by a few days. Do not present the RMSE comparison as a controlled A/B test.
 - Feature importance (top features logged per run) can shift between runs on the same data due to
   XGBoost's stochastic subsampling (`subsample=0.8`, `colsample_bytree=0.8`) — don't treat a single
   run's top-5 feature list as stable.
 
-**Validation performed (2026-07-15 live run):** Same chronological split. XGBoost RMSE: **5.622**
-vs. naive baseline RMSE: **6.651** — outperformed baseline by ~15%, a smaller margin than VAR's
-~31%. On this data, at this snapshot, **VAR outperformed XGBoost** — this is a genuine, reportable
-finding, not a predetermined conclusion, but it is a single comparison on a small dataset and
-should not be read as "econometric models are always better than ML here."
+**Validation performed (2026-12-19 run, price data through 2026-07-06):** Same chronological
+split. XGBoost RMSE on next-day Brent returns: **4.737** vs. no-change baseline RMSE: **4.658** —
+XGBoost is **1.7% worse** than assuming the price doesn't change. Neither model beats the no-change
+baseline, so the honest conclusion is that **neither the econometric nor the ML approach can
+forecast daily Brent returns from the HRI on this data.** The VAR is marginally closer to the
+baseline, but the gap is far too small to call one approach better.
 
 **Do NOT use this model for:** Anything the VAR model's restrictions above also cover. Additionally:
 don't select this model over VAR for production use based on this one comparison — re-validate

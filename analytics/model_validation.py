@@ -27,6 +27,30 @@ def naive_baseline_forecast(train: pd.DataFrame, test: pd.DataFrame, target_col:
     }
 
 
+def no_change_baseline_forecast(test: pd.DataFrame, target_col: str) -> dict:
+    actual = test[target_col].values
+    error = rmse(actual, np.zeros(len(actual)))
+    return {
+        "method": "no change (price tomorrow = price today, i.e. 0% return)",
+        "rmse": round(error, 5),
+        "n_test": len(actual),
+    }
+
+
+def compare_to_baselines(model_rmse: float, train: pd.DataFrame, test: pd.DataFrame,
+                         target_col: str) -> dict:
+    no_change = no_change_baseline_forecast(test, target_col)
+    persistence = naive_baseline_forecast(train, test, target_col)
+    primary = no_change["rmse"]
+    return {
+        "baseline_method": no_change["method"],
+        "baseline_rmse": primary,
+        "beats_baseline": bool(model_rmse < primary),
+        "improvement_pct": round((1 - model_rmse / primary) * 100, 2) if primary else None,
+        "persistence_baseline_rmse": persistence["rmse"],
+    }
+
+
 def granger_causality(df: pd.DataFrame, cause_col: str, effect_col: str, max_lag: int = 5) -> dict:
     from statsmodels.tsa.stattools import grangercausalitytests
 
@@ -35,7 +59,7 @@ def granger_causality(df: pd.DataFrame, cause_col: str, effect_col: str, max_lag
     usable_lag = max(1, usable_lag)
 
     try:
-        results = grangercausalitytests(data.values, maxlag=usable_lag, verbose=False)
+        results = grangercausalitytests(data.values, maxlag=usable_lag)
     except Exception as e:
         logger.warning(f"[ModelValidation] Granger causality test failed: {e}")
         return {"error": str(e)}

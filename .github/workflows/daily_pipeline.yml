@@ -5,6 +5,9 @@ on:
     - cron: "0 6 * * *"
   workflow_dispatch:
 
+permissions:
+  contents: write
+
 jobs:
   collect-data:
     runs-on: ubuntu-latest
@@ -41,7 +44,6 @@ jobs:
           SUPABASE_DB_PASSWORD:  ${{ secrets.SUPABASE_DB_PASSWORD }}
           SUPABASE_DB_NAME:      ${{ secrets.SUPABASE_DB_NAME }}
         run: |
-          cd hormuz_watch
           if [ -n "$SUPABASE_DB_HOST" ] && [ ! -f dbt/profiles.yml ]; then
             cp dbt/profiles.yml.example dbt/profiles.yml
           fi

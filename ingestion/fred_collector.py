@@ -9,12 +9,20 @@ FRED_SERIES = {
     "DCOILBRENTEU":  "brent_price_usd",
     "DCOILWTICO":    "wti_price_usd",
     "DHHNGSP":       "natgas_henry_hub",
-    "PPIFGS":        "ppi_crude_petroleum",
+    "WPU0561":       "ppi_crude_petroleum",
     "GEPUCURRENT":   "epu_global",
     "USEPUINDXD":    "epu_us_daily",
     "CPIAUCSL":      "us_cpi",
     "PPIACO":        "ppi_all_commodities",
 }
+
+DAILY_SERIES = {"brent_price_usd", "wti_price_usd", "natgas_henry_hub", "epu_us_daily"}
+
+MAX_FFILL_DAYS = {"daily": 7, "monthly": 75}
+
+
+def ffill_limit(col_name: str) -> int:
+    return MAX_FFILL_DAYS["daily" if col_name in DAILY_SERIES else "monthly"]
 
 
 class FREDCollector(BaseCollector):
@@ -76,7 +84,10 @@ class FREDCollector(BaseCollector):
 
         merged = merged.sort_values("date").reset_index(drop=True)
 
-        merged = merged.set_index("date").resample("D").last().ffill().reset_index()
+        merged = merged.set_index("date").resample("D").last()
+        for col in merged.columns:
+            merged[col] = merged[col].ffill(limit=ffill_limit(col))
+        merged = merged.reset_index()
 
         logger.success(f"[FRED] Merged: {len(merged)} daily rows, {len(merged.columns)} columns")
         return merged

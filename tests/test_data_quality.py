@@ -55,3 +55,25 @@ def test_data_quality_report_accumulates_and_summarizes():
     assert summary["run_id"] == "test-run"
     assert summary["total_checks"] > 0
     assert summary["passed"] + summary["failed"] == summary["total_checks"]
+
+
+def test_stale_column_is_flagged_when_value_stops_changing():
+    dates = pd.date_range("2026-01-01", periods=60, freq="D")
+    df = pd.DataFrame({
+        "date": dates,
+        "brent_price_usd": [80.0 + i * 0.1 for i in range(60)],
+        "ppi_crude_petroleum": [100.0] * 60,
+    })
+    results = validate(df, "fred_economic_indicators.csv")
+    fresh = next(r for r in results if r["check"] == "column_stale_brent_price_usd")
+    assert fresh["passed"] is True
+
+    long_dates = pd.date_range("2025-01-01", periods=200, freq="D")
+    df_long = pd.DataFrame({
+        "date": long_dates,
+        "brent_price_usd": [80.0 + i * 0.1 for i in range(200)],
+        "ppi_crude_petroleum": [100.0] * 200,
+    })
+    results = validate(df_long, "fred_economic_indicators.csv")
+    stale = next(r for r in results if r["check"] == "column_stale_ppi_crude_petroleum")
+    assert stale["passed"] is False

@@ -10,6 +10,9 @@ on:
         type: boolean
         default: false
 
+permissions:
+  contents: write
+
 jobs:
   retrain:
     runs-on: ubuntu-latest
@@ -26,7 +29,6 @@ jobs:
 
       - name: Install dependencies
         run: |
-          cd hormuz_watch
           pip install -r requirements.txt
 
       - name: Retrain models
@@ -36,7 +38,6 @@ jobs:
           SUPABASE_URL:    ${{ secrets.SUPABASE_URL }}
           SUPABASE_KEY:    ${{ secrets.SUPABASE_KEY }}
         run: |
-          cd hormuz_watch
           python analytics/risk_index.py
           python analytics/price_model.py
           python analytics/ml_price_model.py
@@ -44,7 +45,6 @@ jobs:
       - name: Check for model drift
         id: drift
         run: |
-          cd hormuz_watch
           if [ "${{ github.event.inputs.update_baseline }}" = "true" ]; then
             python analytics/drift_check.py --update-baseline
           else
@@ -56,7 +56,6 @@ jobs:
         run: |
           git config --global user.name  "HormuzWatch Bot"
           git config --global user.email "bot@hormuzwatch.com"
-          cd hormuz_watch
           git add data/processed/*.json data/processed/*.csv
           git diff --staged --quiet || git commit -m "chore: weekly model retrain $(date +'%Y-%m-%d')"
           git push
@@ -66,7 +65,6 @@ jobs:
         env:
           SLACK_WEBHOOK_URL: ${{ secrets.SLACK_WEBHOOK_URL }}
         run: |
-          cd hormuz_watch
           python -c "
           import sys
           sys.path.insert(0, 'ingestion')
