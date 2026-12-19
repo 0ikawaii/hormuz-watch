@@ -1,9 +1,3 @@
-"""
-hormuz_watch/api/models.py
-
-SQLAlchemy ORM models for the API's user store.
-"""
-
 from datetime import datetime, timezone
 
 from sqlalchemy import Column, Integer, String, DateTime
@@ -18,5 +12,5 @@ class User(Base):
     username = Column(String, unique=True, index=True, nullable=False)
     email = Column(String, unique=True, index=True, nullable=False)
     hashed_password = Column(String, nullable=False)
-    tier = Column(String, default="free", nullable=False)  # "free" | "pro"
+    tier = Column(String, default="free", nullable=False)
     created_at = Column(DateTime, default=lambda: datetime.now(timezone.utc))

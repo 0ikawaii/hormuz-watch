@@ -1,35 +1,10 @@
-"""
-hormuz_watch/ingestion/worldbank_collector.py
-
-Collects country-level macroeconomic indicators from the World Bank API.
-FREE — no API key required.
-
-What we collect (per country):
-  - GDP (current USD)
-  - GDP growth (annual %)
-  - Inflation (CPI %)
-  - Energy imports (% of energy use)
-  - Current account balance (% GDP)
-  - Oil rents (% GDP) — for Gulf states
-
-Countries: Hormuz-dependent importers + Gulf states
-
-World Bank API docs: https://datahelpdesk.worldbank.org/knowledgebase/articles/898581
-
-Usage:
-    python ingestion/worldbank_collector.py
-"""
-
 import time
 import pandas as pd
 from loguru import logger
 from base_collector import BaseCollector
 
 
-# Countries to monitor
-# Format: {ISO2_code: display_name}
 COUNTRIES = {
-    # Gulf states (supply side)
     "SA": "Saudi Arabia",
     "IR": "Iran",
     "AE": "United Arab Emirates",
@@ -38,7 +13,6 @@ COUNTRIES = {
     "QA": "Qatar",
     "OM": "Oman",
     "BH": "Bahrain",
-    # High-dependency importers
     "JP": "Japan",
     "KR": "South Korea",
     "IN": "India",
@@ -51,17 +25,15 @@ COUNTRIES = {
     "TH": "Thailand",
 }
 
-# World Bank indicator codes
-# Full list: https://data.worldbank.org/indicator
 INDICATORS = {
-    "NY.GDP.MKTP.CD":     "gdp_usd",              # GDP (current USD)
-    "NY.GDP.MKTP.KD.ZG":  "gdp_growth_pct",       # GDP growth (annual %)
-    "FP.CPI.TOTL.ZG":     "inflation_pct",         # Inflation (CPI %)
-    "EG.IMP.CONS.ZS":     "energy_imports_pct",    # Energy imports % of energy use
-    "BN.CAB.XOKA.GD.ZS":  "current_account_pct",  # Current account balance % GDP
-    "NY.GDP.PETR.RT.ZS":  "oil_rents_pct_gdp",    # Oil rents % of GDP
-    "TM.VAL.FUEL.ZS.UN":  "fuel_imports_pct",      # Fuel imports % merchandise imports
-    "TX.VAL.FUEL.ZS.UN":  "fuel_exports_pct",      # Fuel exports % merchandise exports
+    "NY.GDP.MKTP.CD":     "gdp_usd",
+    "NY.GDP.MKTP.KD.ZG":  "gdp_growth_pct",
+    "FP.CPI.TOTL.ZG":     "inflation_pct",
+    "EG.IMP.CONS.ZS":     "energy_imports_pct",
+    "BN.CAB.XOKA.GD.ZS":  "current_account_pct",
+    "NY.GDP.PETR.RT.ZS":  "oil_rents_pct_gdp",
+    "TM.VAL.FUEL.ZS.UN":  "fuel_imports_pct",
+    "TX.VAL.FUEL.ZS.UN":  "fuel_exports_pct",
 }
 
 
@@ -75,10 +47,6 @@ class WorldBankCollector(BaseCollector):
 
     def fetch_indicator(self, indicator_code: str, col_name: str,
                         countries: list = None, year_start: int = 2000) -> pd.DataFrame:
-        """
-        Fetch a single World Bank indicator for all target countries.
-        Returns: country_code, country_name, year, {col_name}
-        """
         if countries is None:
             countries = list(COUNTRIES.keys())
 
@@ -87,7 +55,7 @@ class WorldBankCollector(BaseCollector):
         params = {
             "format":   "json",
             "per_page": 1000,
-            "mrv":      24,          # most recent values (up to 24 years)
+            "mrv":      24,
             "date":     f"{year_start}:2024",
         }
 
@@ -96,7 +64,7 @@ class WorldBankCollector(BaseCollector):
             logger.warning(f"[WorldBank] No data for indicator {indicator_code}")
             return pd.DataFrame()
 
-        records = data[1]  # World Bank returns [metadata, data_array]
+        records = data[1]
         if not records:
             return pd.DataFrame()
 
@@ -116,10 +84,6 @@ class WorldBankCollector(BaseCollector):
         return df
 
     def fetch_all_indicators(self) -> pd.DataFrame:
-        """
-        Fetch all indicators for all countries.
-        Merges into a single wide DataFrame: country × year × all indicators.
-        """
         logger.info(f"[WorldBank] Fetching {len(INDICATORS)} indicators for {len(COUNTRIES)} countries...")
 
         dfs = []
@@ -127,13 +91,12 @@ class WorldBankCollector(BaseCollector):
             df = self.fetch_indicator(code, col)
             if not df.empty:
                 dfs.append(df)
-            time.sleep(0.5)  # be polite to the API
+            time.sleep(0.5)
 
         if not dfs:
             logger.error("[WorldBank] No data collected")
             return pd.DataFrame()
 
-        # Start with the first DataFrame, merge the rest
         merged = dfs[0]
         for df in dfs[1:]:
             merged = pd.merge(
@@ -147,20 +110,8 @@ class WorldBankCollector(BaseCollector):
         return merged
 
     def compute_hormuz_dependency_score(self, df: pd.DataFrame) -> pd.DataFrame:
-        """
-        Add a Hormuz Dependency Score to each country-year.
-
-        Score combines:
-          - energy_imports_pct  (high = more dependent on imports)
-          - fuel_imports_pct    (high = more dependent on fuel imports)
-          - current_account_pct (negative = vulnerable to price shocks)
-
-        Returns the same DataFrame with an added 'hormuz_dependency_score' column.
-        Higher = more economically exposed to a Hormuz disruption.
-        """
         df = df.copy()
 
-        # Normalise each component to 0–1
         for col in ["energy_imports_pct", "fuel_imports_pct"]:
             if col in df.columns:
                 col_min = df[col].min()
@@ -168,15 +119,12 @@ class WorldBankCollector(BaseCollector):
                 rng = col_max - col_min or 1
                 df[f"{col}_norm"] = (df[col] - col_min) / rng
 
-        # Current account: more negative = more vulnerable
         if "current_account_pct" in df.columns:
             ca_min = df["current_account_pct"].min()
             ca_max = df["current_account_pct"].max()
             rng = ca_max - ca_min or 1
-            # Invert: we want low (negative) CA to score HIGH on vulnerability
             df["ca_vulnerability"] = 1 - (df["current_account_pct"] - ca_min) / rng
 
-        # Weighted score
         score_cols = []
         weights    = []
 
@@ -197,11 +145,6 @@ class WorldBankCollector(BaseCollector):
                 df[col] * w for col, w in zip(score_cols, weights)
             ).round(4)
 
-        # Drop intermediate normalization columns — they're scratch working
-        # columns for this calculation, not meant to be persisted. Leaving
-        # them in previously broke Supabase sync: they aren't in
-        # supabase_schema.sql's country_indicators table, so upserting the
-        # full dataframe failed with "column not found" (PGRST204).
         scratch_cols = ["energy_imports_pct_norm", "fuel_imports_pct_norm", "ca_vulnerability"]
         df = df.drop(columns=[c for c in scratch_cols if c in df.columns])
 
@@ -218,17 +161,10 @@ class WorldBankCollector(BaseCollector):
             logger.error("[WorldBank] No data to save")
             return {}
 
-        # Add dependency scores
         df = self.compute_hormuz_dependency_score(df)
 
-        # Save full dataset
         self.save_csv(df, "worldbank_country_indicators.csv")
 
-        # Save "latest" view — for each country, use its most recent year
-        # that has a valid hormuz_dependency_score. We can't just use the
-        # global max year, because World Bank indicators like
-        # energy_imports_pct typically lag 1-3 years behind the current
-        # year, so the most recent year is often all-NaN for every country.
         if "hormuz_dependency_score" in df.columns:
             df_valid = df.dropna(subset=["hormuz_dependency_score"])
         else:
@@ -241,7 +177,6 @@ class WorldBankCollector(BaseCollector):
             logger.info(f"[WorldBank] Latest-per-country data spans years "
                        f"{int(df_latest['year'].min())}-{latest_year}")
         else:
-            # Fallback: just use the global max year (may be sparse)
             latest_year = df["year"].max()
             df_latest = df[df["year"] == latest_year].copy()
             logger.warning("[WorldBank] No rows with valid hormuz_dependency_score — "

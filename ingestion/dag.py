@@ -1,28 +1,3 @@
-"""
-hormuz_watch/ingestion/dag.py
-
-A minimal in-process DAG orchestrator: declare tasks with dependencies,
-and the scheduler runs each task as soon as its own dependencies finish
-(not gated on unrelated tasks) using a thread pool, since ingestion tasks
-are I/O-bound network calls. Each task gets its own retry-with-
-exponential-backoff policy, independent of any retry logic inside
-individual collectors (that's per-HTTP-call; this is for the task as a
-whole raising).
-
-This is deliberately NOT Airflow/Prefect/Dagster — those are the natural
-next step for a real deployment, but a small dependency-graph scheduler
-demonstrates (and gets real value from) DAG semantics for a single-
-machine daily pipeline without adding a scheduler service to run and
-maintain.
-
-Usage:
-    dag = DAG()
-    dag.add_task("eia", eia.run)
-    dag.add_task("gdelt", gdelt.run)
-    dag.add_task("risk_index", build_index, depends_on=["eia", "gdelt"])
-    results, errors, task_states = dag.run()
-"""
-
 import time
 import traceback
 from concurrent.futures import ThreadPoolExecutor, as_completed
@@ -36,27 +11,19 @@ class Task:
     func: callable
     depends_on: list = field(default_factory=list)
     max_retries: int = 2
-    retry_backoff_base: float = 2.0  # seconds; delay = base * 2**attempt
+    retry_backoff_base: float = 2.0
 
 
 class TaskResult:
     def __init__(self, name: str):
         self.name = name
-        self.status = "pending"  # pending -> running -> success | failed | skipped
+        self.status = "pending"
         self.value = None
         self.error = None
         self.attempts = 0
 
 
 class DAG:
-    """
-    Register tasks with add_task(), then call run(). A task whose
-    dependencies all succeeded starts as soon as those specific
-    dependencies finish. A task with a failed dependency is marked
-    "skipped", not attempted. Independent tasks run concurrently via a
-    thread pool.
-    """
-
     def __init__(self, max_workers: int = 4):
         self.tasks: dict = {}
         self.max_workers = max_workers
@@ -92,12 +59,6 @@ class DAG:
         return result
 
     def run(self):
-        """
-        Execute the DAG. Returns (results, errors, task_states):
-          results: dict[name -> return value] for successful tasks
-          errors:  list[(name, error_str)] for failed/skipped tasks
-          task_states: dict[name -> TaskResult] for everything
-        """
         pending = dict(self.tasks)
         done = {}
         in_flight = {}
@@ -134,9 +95,6 @@ class DAG:
                             done[name] = r
                     break
 
-                # Block for at least one completion, then re-check readiness so
-                # newly-unblocked tasks start immediately rather than waiting
-                # for the whole in-flight batch.
                 for future in as_completed(list(in_flight)):
                     name = in_flight.pop(future)
                     task_result = future.result()

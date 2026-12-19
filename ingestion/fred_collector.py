@@ -1,20 +1,3 @@
-"""
-hormuz_watch/ingestion/fred_collector.py
-
-Collects economic indicators from FRED (Federal Reserve Bank of St. Louis).
-FREE API — register at: https://fred.stlouisfed.org/docs/api/api_key.html
-
-What we collect:
-  - Brent crude oil price (daily)
-  - Global oil supply disruptions index
-  - U.S. Producer Price Index for crude petroleum
-  - Global Economic Policy Uncertainty Index
-  - Baltic Dry Index (shipping freight rates proxy)
-
-Usage:
-    python ingestion/fred_collector.py
-"""
-
 import os
 import pandas as pd
 from datetime import datetime, timedelta
@@ -22,17 +5,15 @@ from loguru import logger
 from base_collector import BaseCollector
 
 
-# FRED series IDs
-# Browse all series: https://fred.stlouisfed.org/
 FRED_SERIES = {
-    "DCOILBRENTEU":  "brent_price_usd",        # Brent crude (daily, USD/barrel)
-    "DCOILWTICO":    "wti_price_usd",           # WTI crude (daily, USD/barrel)
-    "DHHNGSP":       "natgas_henry_hub",        # Natural gas Henry Hub (daily)
-    "PPIFGS":        "ppi_crude_petroleum",     # PPI: crude petroleum (monthly)
-    "GEPUCURRENT":   "epu_global",              # Global Economic Policy Uncertainty
-    "USEPUINDXD":    "epu_us_daily",            # U.S. Economic Policy Uncertainty (daily)
-    "CPIAUCSL":      "us_cpi",                  # U.S. CPI (monthly)
-    "PPIACO":        "ppi_all_commodities",     # PPI: all commodities (monthly)
+    "DCOILBRENTEU":  "brent_price_usd",
+    "DCOILWTICO":    "wti_price_usd",
+    "DHHNGSP":       "natgas_henry_hub",
+    "PPIFGS":        "ppi_crude_petroleum",
+    "GEPUCURRENT":   "epu_global",
+    "USEPUINDXD":    "epu_us_daily",
+    "CPIAUCSL":      "us_cpi",
+    "PPIACO":        "ppi_all_commodities",
 }
 
 
@@ -49,10 +30,6 @@ class FREDCollector(BaseCollector):
 
     def fetch_series(self, series_id: str, col_name: str,
                      observation_start: str = "2015-01-01") -> pd.DataFrame:
-        """
-        Fetch a single FRED time series.
-        Returns: date, {col_name}
-        """
         params = {
             "series_id":         series_id,
             "api_key":           self.api_key,
@@ -70,7 +47,7 @@ class FREDCollector(BaseCollector):
         rows = [
             {"date": obs["date"], col_name: obs["value"]}
             for obs in data["observations"]
-            if obs["value"] != "."   # FRED uses "." for missing values
+            if obs["value"] != "."
         ]
 
         df = pd.DataFrame(rows)
@@ -82,9 +59,6 @@ class FREDCollector(BaseCollector):
         return df
 
     def fetch_all(self) -> pd.DataFrame:
-        """
-        Fetch all configured FRED series and merge into one DataFrame.
-        """
         logger.info(f"[FRED] Fetching {len(FRED_SERIES)} series...")
 
         dfs = []
@@ -96,14 +70,12 @@ class FREDCollector(BaseCollector):
         if not dfs:
             return pd.DataFrame()
 
-        # Outer merge on date — different series have different frequencies
         merged = dfs[0]
         for df in dfs[1:]:
             merged = pd.merge(merged, df, on="date", how="outer")
 
         merged = merged.sort_values("date").reset_index(drop=True)
 
-        # Forward-fill monthly/weekly series to daily where needed
         merged = merged.set_index("date").resample("D").last().ffill().reset_index()
 
         logger.success(f"[FRED] Merged: {len(merged)} daily rows, {len(merged.columns)} columns")

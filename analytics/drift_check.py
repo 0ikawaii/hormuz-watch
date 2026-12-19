@@ -1,25 +1,3 @@
-"""
-hormuz_watch/analytics/drift_check.py
-
-Compares the latest VAR/XGBoost model performance (and the HRI's recent
-level) against a stored baseline, and flags drift if it's moved beyond a
-threshold. Run after risk_index.py + price_model.py + ml_price_model.py
-(see .github/workflows/weekly_retrain.yml) — exits non-zero if drift is
-detected, which fails that CI job and triggers the workflow's Slack alert
-step.
-
-The baseline is created on first run (whatever the metrics are becomes
-the baseline) and is only overwritten when run with --update-baseline —
-a single bad week shouldn't silently reset what "normal" looks like, so
-updating it is a deliberate action, not something the schedule does
-automatically. See weekly_retrain.yml's `update_baseline` workflow_dispatch
-input.
-
-Usage:
-    python analytics/drift_check.py                   # check only
-    python analytics/drift_check.py --update-baseline  # check, then overwrite baseline
-"""
-
 import json
 import sys
 from pathlib import Path
@@ -29,10 +7,7 @@ from loguru import logger
 PROCESSED_DIR = Path(__file__).parent.parent / "data" / "processed"
 BASELINE_PATH = PROCESSED_DIR / "model_baseline_metrics.json"
 
-# How much worse (relative) current RMSE can be vs. baseline before it's drift.
 RMSE_DRIFT_THRESHOLD_PCT = 25.0
-# How much the HRI's rolling mean can shift vs. baseline before it's flagged
-# as data drift (as opposed to model drift).
 HRI_MEAN_DRIFT_THRESHOLD = 15.0
 
 
@@ -65,7 +40,6 @@ def load_current_metrics() -> dict:
 
 
 def check_drift(current: dict, baseline: dict) -> list:
-    """Returns a list of human-readable drift findings (empty = no drift)."""
     findings = []
 
     for key in ("var_rmse", "xgboost_rmse"):
@@ -120,9 +94,6 @@ def main() -> int:
         logger.info(f"[Drift] Updating baseline -> {current}")
         with open(BASELINE_PATH, "w") as f:
             json.dump(current, f, indent=2)
-        # Explicit acknowledgement that this is the new normal — don't fail
-        # the job (and skip the commit step) just because it differs from
-        # what was previously considered normal.
         return 0
 
     return 1 if findings else 0

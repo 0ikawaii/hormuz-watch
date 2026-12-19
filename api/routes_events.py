@@ -1,9 +1,3 @@
-"""
-hormuz_watch/api/routes_events.py
-
-Recent GDELT geopolitical events (raw event export, not the article feed).
-"""
-
 from typing import Any, Dict, List
 
 import pandas as pd

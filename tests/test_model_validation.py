@@ -10,7 +10,6 @@ def test_rmse_zero_for_identical_series():
 
 
 def test_rmse_known_value():
-    # sqrt(((0-3)^2 + (0-4)^2) / 2) = sqrt(12.5) = 3.5355...
     assert rmse([0, 0], [3, 4]) == pytest.approx(3.5355, abs=1e-3)
 
 
@@ -27,7 +26,6 @@ def test_naive_baseline_forecast_is_previous_value():
     train = pd.DataFrame({"y": [1.0, 2.0, 3.0]})
     test = pd.DataFrame({"y": [4.0, 5.0]})
     result = naive_baseline_forecast(train, test, "y")
-    # predictions are [3.0, 4.0] (previous actual each step) vs actual [4.0, 5.0]
     assert result["rmse"] == pytest.approx(1.0)
     assert result["n_test"] == 2
 

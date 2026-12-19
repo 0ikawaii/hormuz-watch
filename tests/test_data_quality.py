@@ -10,7 +10,7 @@ def test_non_empty_check_fails_on_empty_df():
 
 
 def test_schema_check_flags_missing_required_column():
-    df = pd.DataFrame({"brent_usd": [80.0]})  # missing 'date'
+    df = pd.DataFrame({"brent_usd": [80.0]})
     results = validate(df, "eia_oil_prices.csv")
     schema_check = next(r for r in results if r["check"] == "schema_required_columns")
     assert schema_check["passed"] is False
@@ -38,7 +38,6 @@ def test_freshness_check_flags_stale_data():
 
 
 def test_tz_aware_dates_do_not_crash_freshness_check():
-    # Regression test: NewsAPI's publishedAt is tz-aware, unlike EIA/FRED/GDELT.
     df = pd.DataFrame({
         "date": pd.to_datetime(["2026-07-13T10:00:00Z"], utc=True),
         "title": ["headline"],

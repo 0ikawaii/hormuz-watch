@@ -1,12 +1,3 @@
-"""
-hormuz_watch/api/data_access.py
-
-Reads the pipeline's CSV/JSON outputs (same files the Streamlit dashboard
-reads) with a short in-memory TTL cache, so the API doesn't hit disk on
-every request but also doesn't need a real database — Layer 3 (star
-schema / dbt) is the natural next step for this.
-"""
-
 import json
 import time
 from pathlib import Path

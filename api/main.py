@@ -1,19 +1,3 @@
-"""
-hormuz_watch/api/main.py
-
-FastAPI backend for HormuzWatch: JWT-authenticated, tier-rate-limited
-read access to the risk index, price models, events, and country data
-produced by the ingestion/analytics pipeline.
-
-Run from the hormuz_watch/ directory:
-    uvicorn api.main:app --reload --port 8000
-
-Then open http://localhost:8000/docs for interactive Swagger UI:
-  1. POST /auth/register to create an account
-  2. Click "Authorize" (top right) and log in with your username/password
-  3. Try any endpoint — Swagger attaches the bearer token automatically
-"""
-
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 from loguru import logger
@@ -37,7 +21,7 @@ app = FastAPI(
 
 app.add_middleware(
     CORSMiddleware,
-    allow_origins=["*"],  # tighten to specific origins before any real deployment
+    allow_origins=["*"],
     allow_credentials=True,
     allow_methods=["*"],
     allow_headers=["*"],

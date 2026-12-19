@@ -11,7 +11,7 @@ select
     extract(year from date_day)::int as year,
     extract(month from date_day)::int as month,
     extract(day from date_day)::int as day_of_month,
-    extract(dow from date_day)::int as day_of_week,  -- 0 = Sunday
+    extract(dow from date_day)::int as day_of_week,
     extract(quarter from date_day)::int as quarter,
     trim(to_char(date_day, 'Day')) as day_name,
     trim(to_char(date_day, 'Month')) as month_name,

@@ -1,17 +1,3 @@
-"""
-hormuz_watch/ingestion/dbt_runner.py
-
-Invokes dbt (deps + run + test) against the Supabase warehouse (see
-dbt/) as a DAG task. Skips gracefully — same pattern as
-supabase_sync.py/alerts.py — if the Postgres connection isn't configured
-yet, rather than failing the whole pipeline over an optional integration.
-
-Requires:
-  - SUPABASE_DB_HOST (+ optionally PORT/USER/PASSWORD/NAME) in .env
-  - dbt/profiles.yml present (copy dbt/profiles.yml.example — see that
-    file's header comment for the full setup)
-"""
-
 import os
 import subprocess
 from pathlib import Path

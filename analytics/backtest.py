@@ -1,28 +1,3 @@
-"""
-hormuz_watch/analytics/backtest.py
-
-Backtests the Hormuz Risk Index (HRI) against real historical disruption
-events. For each event, a mini HRI time series is rebuilt in a window
-around the event date from LIVE historical GDELT + EIA data (not the
-rolling data/raw/ files, which only hold a recent window), then checks:
-
-  1. Did the HRI rise in the run-up to / at the event, relative to its
-     own pre-event baseline?
-  2. Did Brent crude move in the following days?
-
-This is a sanity check on index *responsiveness*, not a claim that the
-HRI predicted these events ahead of time — that honest framing belongs
-in the final-year report's methodology/limitations section.
-
-RUNTIME NOTE: each event fetches ~44 days of GDELT raw CSV exports
-(one HTTP download per day). With 5 events that's ~200 downloads —
-expect this to take several minutes. It is NOT part of the daily
-pipeline; run it manually when you need updated backtest numbers.
-
-Usage:
-    python analytics/backtest.py
-"""
-
 import json
 import sys
 from pathlib import Path
@@ -47,8 +22,6 @@ PROCESSED_DIR.mkdir(parents=True, exist_ok=True)
 PRE_DAYS = 30
 POST_DAYS = 14
 
-# Real historical Hormuz/Gulf-relevant disruption events used to sanity-check
-# the HRI. Windows are [event_date - PRE_DAYS, event_date + POST_DAYS].
 HISTORICAL_EVENTS = [
     {
         "name": "Fujairah tanker sabotage",
@@ -90,7 +63,6 @@ HISTORICAL_EVENTS = [
 
 
 def build_event_window_hri(event_date: str, pre_days: int = PRE_DAYS, post_days: int = POST_DAYS) -> pd.DataFrame:
-    """Rebuild a mini HRI series around one historical event using live historical fetches."""
     event_dt = pd.Timestamp(event_date)
     start = (event_dt - pd.Timedelta(days=pre_days)).strftime("%Y-%m-%d")
     end   = (event_dt + pd.Timedelta(days=post_days)).strftime("%Y-%m-%d")
@@ -146,10 +118,6 @@ def build_event_window_hri(event_date: str, pre_days: int = PRE_DAYS, post_days:
 
 
 def score_event(event: dict) -> dict:
-    """
-    Score one event: HRI at event date vs. pre-event 30-day baseline, and
-    the Brent price move in the post-event window.
-    """
     df = build_event_window_hri(event["date"])
     if df.empty:
         return {**event, "status": "no_data"}

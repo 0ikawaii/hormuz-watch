@@ -1,17 +1,3 @@
-"""
-hormuz_watch/genai/rag.py
-
-The "Ask HormuzWatch" RAG assistant: embeds the corpus (genai/corpus.py)
-once and caches it locally, retrieves the top-k most relevant documents
-for a question via cosine similarity (no vector DB needed at this
-corpus size — a few hundred documents, brute-force numpy search is
-plenty fast), then asks Gemini to answer USING ONLY the retrieved
-context, with citations back to source/date/url.
-
-Usage:
-    python genai/rag.py "What happened during the 2019 tanker attacks?"
-"""
-
 import json
 import sys
 import time
@@ -43,11 +29,6 @@ Answer (with inline [N] citations matching the context documents, followed by a 
 
 
 def build_and_cache_index(force: bool = False) -> dict:
-    """
-    Embeds every corpus document and caches {doc, embedding} pairs to
-    disk. Re-embedding the whole corpus costs one API call per document,
-    so this is cached rather than done per-query.
-    """
     if CACHE_PATH.exists() and not force:
         with open(CACHE_PATH) as f:
             return json.load(f)
@@ -60,9 +41,6 @@ def build_and_cache_index(force: bool = False) -> dict:
     embeddings = []
     kept_docs = []
 
-    # Free tier caps embed_content at 100 requests/minute — pace proactively
-    # rather than relying on llm_client's retry-on-429 alone, or a corpus
-    # this size burns through several rate-limit cooldown cycles.
     request_gap_seconds = 0.7
 
     logger.info(f"[RAG] Embedding {len(docs)} documents "
@@ -92,7 +70,6 @@ def _cosine_similarity(query_vec: list, doc_vecs: np.ndarray) -> np.ndarray:
 
 
 def retrieve(question: str, k: int = 6) -> list:
-    """Returns the top-k most relevant documents for a question."""
     index = build_and_cache_index()
     if not index["documents"]:
         return []
@@ -112,11 +89,6 @@ def retrieve(question: str, k: int = 6) -> list:
 
 
 def answer(question: str, k: int = 6) -> dict:
-    """
-    Full RAG pipeline: retrieve relevant docs, ask Gemini to answer
-    grounded in them, return the answer + the documents actually retrieved
-    (so callers/evals can check retrieval quality independent of generation).
-    """
     if not is_configured():
         return {
             "question": question,

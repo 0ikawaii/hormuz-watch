@@ -1,10 +1,3 @@
-"""
-hormuz_watch/api/routes_countries.py
-
-World Bank country indicators (most recent year per country, including
-the Hormuz dependency score).
-"""
-
 from typing import Any, Dict, List
 
 import pandas as pd

@@ -1,10 +1,3 @@
-"""
-hormuz_watch/api/routes_ask.py
-
-"Ask HormuzWatch" — the Layer 6 RAG assistant exposed over the API.
-JWT-gated and rate-limited like every other data endpoint.
-"""
-
 import sys
 from pathlib import Path
 from typing import Any, Dict
@@ -32,7 +25,7 @@ class AskRequest(BaseModel):
 
 @router.post("")
 def ask(payload: AskRequest, current_user: User = Depends(_guard)) -> Dict[str, Any]:
-    from rag import answer, is_configured  # local import — genai/ pulls in google-genai lazily
+    from rag import answer, is_configured
 
     if not is_configured():
         raise HTTPException(status_code=503, detail="GEMINI_API_KEY not configured — Ask HormuzWatch is unavailable")

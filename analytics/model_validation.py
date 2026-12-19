@@ -1,13 +1,3 @@
-"""
-hormuz_watch/analytics/model_validation.py
-
-Shared model-validation utilities: chronological train/test splitting,
-RMSE, a naive persistence baseline, and Granger causality testing. Used by
-both price_model.py (VAR) and ml_price_model.py (XGBoost) so the two
-models are validated the same way and can be honestly compared in the
-project report.
-"""
-
 import numpy as np
 import pandas as pd
 from loguru import logger
@@ -20,7 +10,6 @@ def rmse(y_true, y_pred) -> float:
 
 
 def chronological_split(df: pd.DataFrame, test_fraction: float = 0.2):
-    """Split a time-ordered DataFrame into train/test without shuffling (no lookahead leakage)."""
     n_test = max(1, int(len(df) * test_fraction))
     train = df.iloc[: len(df) - n_test].reset_index(drop=True)
     test = df.iloc[len(df) - n_test:].reset_index(drop=True)
@@ -28,11 +17,6 @@ def chronological_split(df: pd.DataFrame, test_fraction: float = 0.2):
 
 
 def naive_baseline_forecast(train: pd.DataFrame, test: pd.DataFrame, target_col: str) -> dict:
-    """
-    'Tomorrow = today' baseline: the forecast for each test-set step is
-    simply the previous actual observed value (a one-step persistence
-    forecast). Any model claiming skill should beat this.
-    """
     actual = test[target_col].values
     prev_values = pd.concat([train[target_col].tail(1), test[target_col]]).values[:-1]
     error = rmse(actual, prev_values)
@@ -44,15 +28,6 @@ def naive_baseline_forecast(train: pd.DataFrame, test: pd.DataFrame, target_col:
 
 
 def granger_causality(df: pd.DataFrame, cause_col: str, effect_col: str, max_lag: int = 5) -> dict:
-    """
-    Test whether `cause_col` Granger-causes `effect_col`: does including
-    past values of cause_col improve prediction of effect_col beyond
-    effect_col's own past? Returns F-test p-values per lag — p < 0.05
-    suggests cause_col adds predictive power at that lag.
-
-    NOTE: Granger causality is about predictive power, not true causation —
-    frame it that way in the report.
-    """
     from statsmodels.tsa.stattools import grangercausalitytests
 
     data = df[[effect_col, cause_col]].dropna()

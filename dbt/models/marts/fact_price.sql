@@ -6,13 +6,6 @@
   )
 }}
 
--- Lineage note: this row genuinely merges 5 independent sources (EIA,
--- FRED, Alpha Vantage commodities/FX) — embedding one "the" lineage
--- triple per row would misattribute 4/5 of the columns. Row-level
--- lineage for THIS table is intentionally left to lineage_log.sql,
--- which tracks the latest ingestion run per source table directly
--- (same approach as the data_lineage_log view in supabase_schema.sql).
-
 with eia as (
     select * from {{ ref('stg_oil_prices') }}
 ),

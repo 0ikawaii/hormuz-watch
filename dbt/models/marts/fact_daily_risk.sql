@@ -26,9 +26,6 @@ select
     gdelt.article_count,
     gdelt.avg_tone,
     gdelt.risk_signal as gdelt_risk_signal,
-    -- Lineage: hri_score itself is computed (analytics/risk_index.py), not
-    -- ingestion-stamped, so the GDELT lineage is the closest traceable source
-    -- for this row (the HRI's news/tone components derive directly from it).
     gdelt.source_system,
     gdelt.fetched_at,
     gdelt.pipeline_run_id

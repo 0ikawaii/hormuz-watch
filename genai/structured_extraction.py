@@ -1,21 +1,3 @@
-"""
-hormuz_watch/genai/structured_extraction.py
-
-"LLM as ETL step": reads real news article text (NewsAPI) and asks
-Gemini to extract structured fields — event_type, severity_estimate,
-countries, key_actors — using JSON-mode structured output (a Pydantic
-schema), rather than free-text summarization. GDELT's CAMEO codes
-approximate this mechanically from wire-service metadata; here an LLM
-reads the actual article text and returns a typed judgment.
-
-Output: data/processed/extracted_events.json — one record per article,
-keyed by URL, joined back to its source date/title.
-
-Usage:
-    python genai/structured_extraction.py            # processes up to MAX_ARTICLES
-    python genai/structured_extraction.py --limit 5   # smaller batch for testing
-"""
-
 import json
 import sys
 import time

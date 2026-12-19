@@ -1,13 +1,3 @@
-# hormuz_watch/docker-compose.yml
-#
-# `docker compose up` runs the dashboard, API, and a scheduled ingestion
-# pipeline identically on any machine. Requires a .env file in this
-# directory (copy .env.example -> .env and fill in your keys first).
-#
-#   docker compose up -d          # all three services
-#   docker compose up dashboard   # just the dashboard
-#   docker compose run --rm pipeline python ingestion/run_pipeline.py   # one-shot run
-
 services:
   dashboard:
     build: .

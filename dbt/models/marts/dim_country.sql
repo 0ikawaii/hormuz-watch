@@ -1,7 +1,3 @@
--- Gulf/importer classification matches ingestion/worldbank_collector.py's
--- COUNTRIES dict (Strait choke-point states vs. high-dependency importers,
--- see README's "Countries Monitored" section).
-
 with countries as (
     select distinct country_code, country_name
     from {{ ref('stg_country_indicators') }}

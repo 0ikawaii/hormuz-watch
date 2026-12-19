@@ -1,13 +1,3 @@
-"""
-hormuz_watch/dashboard/app.py
-
-HormuzWatch — Streamlit Dashboard MVP
-Visualises oil prices, geopolitical risk, and country impact.
-
-Run with:
-    streamlit run dashboard/app.py
-"""
-
 import sys
 from pathlib import Path
 import pandas as pd
@@ -18,9 +8,6 @@ import streamlit as st
 
 sys.path.insert(0, str(Path(__file__).parent.parent / "genai"))
 
-# -------------------------------------------------------------------
-# Page config
-# -------------------------------------------------------------------
 st.set_page_config(
     page_title="HormuzWatch",
     page_icon="🛢️",
@@ -29,10 +16,6 @@ st.set_page_config(
 )
 
 DATA_DIR = Path(__file__).parent.parent / "data" / "raw"
-
-# -------------------------------------------------------------------
-# Data loaders (cached)
-# -------------------------------------------------------------------
 
 @st.cache_data(ttl=3600)
 def load_oil_prices():
@@ -52,7 +35,6 @@ def load_gdelt():
 
 @st.cache_data(ttl=86400)
 def load_worldbank():
-    # Use the most recent available file
     files = sorted(DATA_DIR.glob("worldbank_latest_*.csv"))
     if files:
         return pd.read_csv(files[-1])
@@ -149,18 +131,10 @@ LINEAGE_DATASETS = [
     "newsapi_hormuz_articles.csv", "alphavantage_commodities.csv", "alphavantage_fx.csv",
 ]
 
-# Collectors treat these as best-effort (non-fatal try/except around a
-# frequently-rate-limited endpoint — see eia_collector.py's Gulf imports/
-# natgas fetches and gdelt_collector.py's fetch_hormuz_news). A missing file
-# here is expected pipeline behavior, not a broken dataset, so it's surfaced
-# separately from real gaps in the lineage panel below.
 OPTIONAL_LINEAGE_DATASETS = {"eia_gulf_imports.csv", "eia_natgas_prices.csv", "gdelt_hormuz_news.csv"}
 
 @st.cache_data(ttl=1800)
 def load_lineage_summary():
-    """Per raw dataset: row count, latest source/run_id/fetched_at, staleness — computed
-    directly from the _source/_fetched_at/_run_id columns BaseCollector.save_csv() stamps
-    on every row (ingestion/base_collector.py), no Supabase/dbt connection required."""
     rows = []
     for filename in LINEAGE_DATASETS:
         p = DATA_DIR / filename
@@ -194,10 +168,6 @@ def load_lineage_summary():
         })
     return rows
 
-# -------------------------------------------------------------------
-# Sidebar
-# -------------------------------------------------------------------
-
 with st.sidebar:
     st.title("🛢️ HormuzWatch")
     st.caption("Geopolitical & Economic Risk Monitor")
@@ -220,9 +190,6 @@ with st.sidebar:
     st.caption("Data sources: EIA · GDELT · World Bank · FRED")
     st.caption("Updated daily · Free tier")
 
-# -------------------------------------------------------------------
-# Load all data
-# -------------------------------------------------------------------
 df_prices  = load_oil_prices()
 df_gdelt   = load_gdelt()
 df_wb      = load_worldbank()
@@ -237,10 +204,6 @@ daily_briefing     = load_daily_briefing()
 data_quality_report = load_data_quality_report()
 lineage_summary    = load_lineage_summary()
 
-# -------------------------------------------------------------------
-# Helper: data availability notice
-# -------------------------------------------------------------------
-
 def no_data_notice(source: str, instructions: str = ""):
     st.info(
         f"**No data yet for {source}.**\n\n"
@@ -249,10 +212,6 @@ def no_data_notice(source: str, instructions: str = ""):
         + instructions,
         icon="ℹ️"
     )
-
-# -------------------------------------------------------------------
-# PAGE: Overview
-# -------------------------------------------------------------------
 
 if page == "📊 Overview":
     st.title("Strait of Hormuz — Global Risk Monitor")
@@ -265,7 +224,6 @@ if page == "📊 Overview":
             icon="🤖",
         )
 
-    # KPI row
     col1, col2, col3, col4 = st.columns(4)
 
     with col1:
@@ -305,7 +263,6 @@ if page == "📊 Overview":
 
     st.divider()
 
-    # Charts
     col_left, col_right = st.columns(2)
 
     with col_left:
@@ -352,7 +309,6 @@ if page == "📊 Overview":
         else:
             no_data_notice("GDELT risk signal")
 
-    # Country dependency table
     st.subheader("Hormuz Dependency by Country (latest year)")
     if not df_wb.empty and "hormuz_dependency_score" in df_wb.columns:
         display_cols = ["country_name", "hormuz_dependency_score",
@@ -365,10 +321,6 @@ if page == "📊 Overview":
     else:
         no_data_notice("World Bank indicators")
 
-# -------------------------------------------------------------------
-# PAGE: Energy Markets
-# -------------------------------------------------------------------
-
 elif page == "🛢️ Energy Markets":
     st.title("Energy Markets")
 
@@ -376,7 +328,6 @@ elif page == "🛢️ Energy Markets":
         no_data_notice("energy prices", "Register free EIA and FRED keys in your .env file.")
         st.stop()
 
-    # Date range filter
     col1, col2 = st.columns(2)
     with col1:
         date_from = st.date_input("From", value=pd.Timestamp("2022-01-01"))
@@ -413,7 +364,6 @@ elif page == "🛢️ Energy Markets":
                           plot_bgcolor="rgba(0,0,0,0)", paper_bgcolor="rgba(0,0,0,0)")
         st.plotly_chart(fig, use_container_width=True)
 
-    # Gulf state import shares
     p = DATA_DIR / "eia_gulf_imports.csv"
     if p.exists():
         df_imp = pd.read_csv(p, parse_dates=["date"])
@@ -423,7 +373,6 @@ elif page == "🛢️ Energy Markets":
         fig2.update_layout(plot_bgcolor="rgba(0,0,0,0)", paper_bgcolor="rgba(0,0,0,0)")
         st.plotly_chart(fig2, use_container_width=True)
 
-    # Alpha Vantage: independent second price source (cross-check vs EIA)
     if not df_av_commodities.empty and "brent_usd" in df_prices.columns:
         st.divider()
         st.subheader("Cross-Source Price Check (EIA vs. Alpha Vantage)")
@@ -447,7 +396,6 @@ elif page == "🛢️ Energy Markets":
         else:
             st.caption("No overlapping dates between EIA and Alpha Vantage data yet.")
 
-    # Alpha Vantage: FX exposure for the two largest Hormuz-dependent importers
     if not df_av_fx.empty:
         st.divider()
         st.subheader("Currency Exposure — Japan & China")
@@ -464,10 +412,6 @@ elif page == "🛢️ Energy Markets":
         fig_fx.update_layout(height=280, showlegend=False, margin=dict(l=0, r=0, t=30, b=0),
                              plot_bgcolor="rgba(0,0,0,0)", paper_bgcolor="rgba(0,0,0,0)")
         st.plotly_chart(fig_fx, use_container_width=True)
-
-# -------------------------------------------------------------------
-# PAGE: Geopolitical Risk
-# -------------------------------------------------------------------
 
 elif page == "⚠️ Geopolitical Risk":
     st.title("Geopolitical Risk Monitor")
@@ -508,10 +452,6 @@ elif page == "⚠️ Geopolitical Risk":
                            yaxis_title="Tone score")
         st.plotly_chart(fig2, use_container_width=True)
 
-# -------------------------------------------------------------------
-# PAGE: Risk Index (HRI) — Phase 2
-# -------------------------------------------------------------------
-
 elif page == "📈 Risk Index (HRI)":
     st.title("Hormuz Risk Index (HRI)")
     st.caption("Composite 0–100 score combining news volume, news tone, "
@@ -523,7 +463,6 @@ elif page == "📈 Risk Index (HRI)":
 
     latest = df_hri.iloc[-1]
 
-    # KPI row
     col1, col2, col3 = st.columns(3)
     with col1:
         color = {"Critical": "🔴", "High": "🟠", "Elevated": "🟡", "Moderate": "🔵", "Low": "🟢"}
@@ -538,11 +477,9 @@ elif page == "📈 Risk Index (HRI)":
 
     st.divider()
 
-    # Main HRI chart with risk level bands
     st.subheader("Risk Index Over Time")
     fig = go.Figure()
 
-    # Risk level background bands
     bands = [(0, 20, "rgba(29,158,117,0.08)"), (20, 40, "rgba(59,139,212,0.08)"),
              (40, 60, "rgba(239,159,39,0.08)"), (60, 75, "rgba(232,89,60,0.10)"),
              (75, 100, "rgba(180,30,30,0.12)")]
@@ -559,7 +496,6 @@ elif page == "📈 Risk Index (HRI)":
                       margin=dict(l=0, r=0, t=10, b=0))
     st.plotly_chart(fig, use_container_width=True)
 
-    # Component breakdown
     st.subheader("Component Breakdown")
     component_cols = [c for c in ["news_component", "tone_component",
                                    "volatility_component", "price_dev_component"]
@@ -604,10 +540,6 @@ weights are automatically redistributed across the remaining components.
 **Risk levels:** Low (0–20) · Moderate (20–40) · Elevated (40–60) · High (60–75) · Critical (75–100)
             """)
 
-# -------------------------------------------------------------------
-# PAGE: Price Forecast (VAR model) — Phase 2
-# -------------------------------------------------------------------
-
 elif page == "🔮 Price Forecast":
     st.title("Price Impact Model")
     st.caption("Vector Autoregression (VAR) — how Hormuz risk shocks propagate to oil prices")
@@ -623,7 +555,6 @@ elif page == "🔮 Price Forecast":
 
     col1, col2 = st.columns(2)
 
-    # Impulse Response Function
     with col1:
         st.subheader("Impulse Response")
         st.caption("Expected % change in Brent returns after a 1-unit HRI shock")
@@ -637,7 +568,6 @@ elif page == "🔮 Price Forecast":
                           margin=dict(l=0, r=0, t=10, b=0))
         st.plotly_chart(fig, use_container_width=True)
 
-    # Variance Decomposition
     with col2:
         st.subheader("Variance Decomposition")
         st.caption("What explains Brent price movement variance?")
@@ -653,7 +583,6 @@ elif page == "🔮 Price Forecast":
                            margin=dict(l=0, r=0, t=30, b=0))
         st.plotly_chart(fig2, use_container_width=True)
 
-    # Forecast
     st.subheader("7-Day Price Forecast")
     fc = price_model_results["forecast"]
     fig3 = go.Figure()
@@ -669,9 +598,6 @@ elif page == "🔮 Price Forecast":
     st.plotly_chart(fig3, use_container_width=True)
     st.caption(f"⚠️ {fc['note']}")
 
-    # -------------------------------------------------------------------
-    # Model Validation: Granger causality, out-of-sample RMSE, XGBoost comparison
-    # -------------------------------------------------------------------
     st.divider()
     st.subheader("Model Validation")
     st.caption("Does this model actually add value, or is it just fitting noise?")
@@ -726,10 +652,6 @@ elif page == "🔮 Price Forecast":
                 st.markdown("**Top XGBoost features:**")
                 st.json(ml_model_results["top_feature_importances"])
 
-# -------------------------------------------------------------------
-# PAGE: Backtest — Layer 4
-# -------------------------------------------------------------------
-
 elif page == "🧪 Backtest":
     st.title("HRI Backtest — Historical Events")
     st.caption("Sanity-checking the Risk Index against real Gulf-region disruption events")
@@ -772,10 +694,6 @@ elif page == "🧪 Backtest":
     with st.expander("Methodology & limitations"):
         st.markdown(backtest_results.get("methodology", ""))
 
-# -------------------------------------------------------------------
-# PAGE: Country Impact
-# -------------------------------------------------------------------
-
 elif page == "🌍 Country Impact":
     st.title("Country-Level Economic Impact")
 
@@ -793,7 +711,6 @@ elif page == "🌍 Country Impact":
             year_table = df_wb[["country_name", "year"]].sort_values("country_name")
             st.dataframe(year_table, use_container_width=True, hide_index=True)
 
-    # Choropleth map of dependency score
     if "hormuz_dependency_score" in df_wb.columns and "country_code" in df_wb.columns:
         st.subheader("Hormuz Dependency Score (higher = more exposed)")
         fig = px.choropleth(
@@ -808,7 +725,6 @@ elif page == "🌍 Country Impact":
         fig.update_layout(height=450, margin=dict(l=0, r=0, t=40, b=0))
         st.plotly_chart(fig, use_container_width=True)
 
-    # Country detail
     st.subheader("Country Deep Dive")
     countries = sorted(df_wb["country_name"].dropna().unique().tolist())
     selected = st.selectbox("Select a country", countries, index=countries.index("Japan") if "Japan" in countries else 0)
@@ -837,10 +753,6 @@ elif page == "🌍 Country Impact":
                                 margin=dict(l=0, r=0, t=40, b=0))
             st.plotly_chart(fig3, use_container_width=True)
 
-# -------------------------------------------------------------------
-# PAGE: News Feed
-# -------------------------------------------------------------------
-
 elif page == "📰 News Feed":
     st.title("Hormuz News Feed")
 
@@ -857,7 +769,6 @@ elif page == "📰 News Feed":
                         "set NEWS_API_KEY in .env for real article text via NewsAPI.")
         st.stop()
 
-    # ---- NewsAPI articles (real article text, second source alongside GDELT) ----
     if has_newsapi:
         df_newsapi = pd.read_csv(newsapi_path, parse_dates=["date"])
         st.subheader("News Articles (NewsAPI)")
@@ -875,7 +786,6 @@ elif page == "📰 News Feed":
                     st.write(f"**URL:** {row['url']}")
         st.divider()
 
-    # ---- Real news articles (best-effort, may not exist) ----
     if has_news:
         df_news = pd.read_csv(news_path, parse_dates=["date"])
         if "tone" in df_news.columns:
@@ -897,7 +807,6 @@ elif page == "📰 News Feed":
         else:
             st.caption("News article file exists but has an unexpected format — skipping.")
 
-    # ---- Raw events table (always available from CSV fallback) ----
     if has_events:
         df_events = pd.read_csv(events_path, parse_dates=["date"])
         st.subheader("Recent Geopolitical Events (raw GDELT data)")
@@ -928,10 +837,6 @@ elif page == "📰 News Feed":
             """)
     elif not has_news:
         no_data_notice("GDELT news/events")
-
-# -------------------------------------------------------------------
-# PAGE: Ask HormuzWatch — Layer 6 RAG assistant
-# -------------------------------------------------------------------
 
 elif page == "🤖 Ask HormuzWatch":
     st.title("Ask HormuzWatch")
@@ -994,10 +899,6 @@ elif page == "🤖 Ask HormuzWatch":
         st.session_state.chat_history.append({
             "question": question, "answer": result["answer"], "sources": sources,
         })
-
-# -------------------------------------------------------------------
-# PAGE: Data Lineage — Layer 8 governance
-# -------------------------------------------------------------------
 
 elif page == "🔍 Data Lineage":
     st.title("Data Lineage & Quality")

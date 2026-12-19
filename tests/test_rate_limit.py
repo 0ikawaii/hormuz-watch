@@ -11,7 +11,7 @@ def setup_function():
 def test_allows_requests_under_the_limit():
     limit, _ = TIER_LIMITS["free"]
     for _ in range(limit):
-        check_rate_limit("user-a", "free")  # should not raise
+        check_rate_limit("user-a", "free")
 
 
 def test_blocks_requests_over_the_limit():
@@ -27,7 +27,7 @@ def test_different_users_have_independent_budgets():
     limit, _ = TIER_LIMITS["free"]
     for _ in range(limit):
         check_rate_limit("user-c", "free")
-    check_rate_limit("user-d", "free")  # different key — should not raise
+    check_rate_limit("user-d", "free")
 
 
 def test_pro_tier_has_a_higher_limit_than_free():

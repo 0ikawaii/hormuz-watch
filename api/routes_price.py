@@ -1,10 +1,3 @@
-"""
-hormuz_watch/api/routes_price.py
-
-Price impact model results — VAR (analytics/price_model.py) and the
-XGBoost comparison model (analytics/ml_price_model.py).
-"""
-
 from typing import Any, Dict
 
 from fastapi import APIRouter, Depends, HTTPException

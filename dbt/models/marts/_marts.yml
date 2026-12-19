@@ -41,9 +41,6 @@ models:
       - name: eia_brent_usd
         tests:
           - dbt_utils.accepted_range:
-              # min -50 (not 0) so the real April-2020 negative-WTI event
-              # doesn't fail this test — see data_quality_report.json,
-              # which flags the same historical anomaly at the raw layer.
               min_value: -50
               max_value: 300
               inclusive: true

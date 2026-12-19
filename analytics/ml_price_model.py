@@ -1,26 +1,3 @@
-"""
-hormuz_watch/analytics/ml_price_model.py
-
-A machine-learning counterpart to the VAR model in price_model.py: an
-XGBoost regressor predicting next-day Brent returns from lagged HRI and
-price features. Evaluated with the same chronological train/test
-methodology (see model_validation.py) and compared against the same
-naive baseline, so the project report can honestly compare an
-econometric approach (VAR) vs. a ML approach (XGBoost) on the same data.
-
-NOTE on comparability: VAR forecasts brent_returns over a rolling horizon
-driven by HRI/price dynamics; this model predicts next-day returns from
-explicit lag features. Both report RMSE on brent_returns %, so they're
-comparable in scale, but the experimental design isn't perfectly
-identical — treat the comparison as directional evidence, not a strict
-apples-to-apples benchmark.
-
-Output: data/processed/ml_price_model_results.json
-
-Usage:
-    python analytics/ml_price_model.py
-"""
-
 import json
 from pathlib import Path
 
@@ -49,11 +26,6 @@ def load_data() -> pd.DataFrame:
 
 
 def build_features(df: pd.DataFrame, n_lags: int = 3):
-    """
-    Build a supervised-learning feature table:
-      target  = next-day Brent return
-      features = lagged HRI level/diff + lagged Brent returns
-    """
     df = df.copy()
     df["brent_returns"] = df["brent_usd"].pct_change() * 100
     df["hri_diff"] = df["hri_score"].diff()
@@ -71,12 +43,6 @@ def build_features(df: pd.DataFrame, n_lags: int = 3):
 
 
 def _log_to_mlflow(model, results: dict, artifact_path):
-    """
-    Best-effort experiment tracking + model registry. Registering the
-    model (registered_model_name=...) creates a new version each run in
-    MLflow's Model Registry, instead of overwriting a single JSON file —
-    never lets a logging failure break the underlying analysis.
-    """
     try:
         from mlflow_tracking import setup_mlflow
         import mlflow

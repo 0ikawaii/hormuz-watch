@@ -1,12 +1,5 @@
 {{ config(materialized='table') }}
 
--- One row per source table, showing the latest ingestion run that
--- touched it — "every row traceable to (source, run_id, timestamp)" as
--- a queryable warehouse artifact. Mirrors the data_lineage_log VIEW in
--- supabase_schema.sql (that one works without dbt at all, for anyone
--- connecting straight to Supabase); this one is native to the star
--- schema and sits alongside the fact/dim tables it documents.
-
 with sources as (
     select 'oil_prices' as table_name, source_system, pipeline_run_id, fetched_at
       from {{ ref('stg_oil_prices') }}

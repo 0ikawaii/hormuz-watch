@@ -1,10 +1,3 @@
-"""
-hormuz_watch/api/schemas.py
-
-Pydantic request/response models. These drive both request validation
-and the auto-generated OpenAPI/Swagger docs at /docs.
-"""
-
 from typing import Optional
 from pydantic import BaseModel, Field, ConfigDict
 

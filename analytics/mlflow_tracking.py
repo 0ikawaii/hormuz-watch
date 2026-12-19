@@ -1,16 +1,3 @@
-"""
-hormuz_watch/analytics/mlflow_tracking.py
-
-Shared MLflow setup: a local SQLite-backed tracking store — zero external
-infra, same pattern as api/db.py's user store — so both experiment
-tracking AND the model registry (which needs a database-backed store,
-not a plain file store) work out of the box. Swap MLFLOW_TRACKING_URI to
-a real tracking server later without touching any calling code.
-
-View the UI locally with:
-    mlflow ui --backend-store-uri sqlite:///mlflow/mlflow.db
-"""
-
 import os
 from pathlib import Path
 
@@ -29,12 +16,6 @@ _initialized = False
 
 
 def setup_mlflow() -> bool:
-    """
-    Idempotent — safe to call at the top of every analytics entry point.
-    Returns True if tracking is ready to use, False if setup failed (in
-    which case callers should skip MLflow logging rather than crash the
-    underlying analysis over an optional integration).
-    """
     global _initialized
     if _initialized:
         return True

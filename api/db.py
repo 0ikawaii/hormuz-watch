@@ -1,12 +1,3 @@
-"""
-hormuz_watch/api/db.py
-
-SQLite-backed user store for the API (via SQLAlchemy). SQLite keeps this
-at zero external infra for the project's current stage — swapping to
-Postgres/Supabase later is a one-line change to SQLALCHEMY_DATABASE_URL
-(the ORM layer doesn't change).
-"""
-
 from pathlib import Path
 
 from sqlalchemy import create_engine

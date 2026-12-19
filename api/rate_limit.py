@@ -1,14 +1,3 @@
-"""
-hormuz_watch/api/rate_limit.py
-
-Tiered rate limiting: each account tier gets a different requests-per-
-window budget, enforced with an in-memory sliding window keyed by user
-id. This is process-local — fine for a single-instance deployment (this
-project's current stage); a multi-worker/multi-instance deployment would
-need a shared store (Redis) instead, since each process would otherwise
-track its own independent window.
-"""
-
 import threading
 import time
 from collections import defaultdict, deque
@@ -16,8 +5,8 @@ from collections import defaultdict, deque
 from fastapi import HTTPException, status
 
 TIER_LIMITS = {
-    "free": (30, 60),   # 30 requests / 60s
-    "pro":  (150, 60),  # 150 requests / 60s
+    "free": (30, 60),
+    "pro":  (150, 60),
 }
 DEFAULT_LIMIT = (10, 60)
 

@@ -1,11 +1,3 @@
-"""
-hormuz_watch/api/routes_quality.py
-
-Exposes the Layer 1 data quality report (ingestion/data_quality.py
-output) over the API — lets a stakeholder check data freshness/validity
-without reading logs or the raw JSON file directly.
-"""
-
 from typing import Any, Dict
 
 from fastapi import APIRouter, Depends, HTTPException

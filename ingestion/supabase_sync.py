@@ -1,20 +1,3 @@
-"""
-hormuz_watch/ingestion/supabase_sync.py
-
-Syncs all local CSV/JSON outputs to your Supabase database.
-Run this AFTER the ingestion pipeline and analytics scripts.
-
-Prerequisites:
-  1. Create a free Supabase project: https://supabase.com
-  2. Run supabase_schema.sql in the SQL Editor (Project > SQL Editor)
-  3. Get your Project URL and anon/service key (Project Settings > API)
-  4. Add SUPABASE_URL and SUPABASE_KEY to your .env file
-     (use the 'service_role' key for write access, NOT the anon key)
-
-Usage:
-    python ingestion/supabase_sync.py
-"""
-
 import os
 import json
 import math
@@ -42,21 +25,14 @@ def get_client():
 
 
 def clean_records(df: pd.DataFrame) -> list[dict]:
-    """
-    Convert a DataFrame to a list of dicts suitable for Supabase upsert:
-      - Dates -> ISO strings
-      - NaN/NaT -> None (Supabase rejects NaN as JSON)
-    """
     df = df.copy()
 
-    # Convert datetime columns to ISO strings
     for col in df.columns:
         if pd.api.types.is_datetime64_any_dtype(df[col]):
             df[col] = df[col].dt.strftime("%Y-%m-%d")
 
     records = df.to_dict(orient="records")
 
-    # Replace NaN / inf with None
     for r in records:
         for k, v in r.items():
             if isinstance(v, float) and (math.isnan(v) or math.isinf(v)):
@@ -67,14 +43,6 @@ def clean_records(df: pd.DataFrame) -> list[dict]:
 
 def upsert_table(client, table_name: str, records: list[dict],
                  on_conflict: str, batch_size: int = 500) -> bool:
-    """
-    Upsert records into a Supabase table in batches.
-    Returns True only if every batch succeeded — a caller/log line that
-    says "synced" should mean the records actually landed, not just that
-    the loop finished. (Previously this logged SUCCESS unconditionally
-    even when every batch failed — e.g. a batch rejected for an unknown
-    column reported "synced 486 records" with 0 actually written.)
-    """
     if not records:
         logger.warning(f"[Supabase] No records to upload for {table_name}")
         return True
@@ -102,17 +70,11 @@ def upsert_table(client, table_name: str, records: list[dict],
     return True
 
 
-# ----------------------------------------------------------------------
-# Per-source sync functions
-# ----------------------------------------------------------------------
-
 def sync_oil_prices(client) -> bool:
     p = RAW_DIR / "eia_oil_prices.csv"
     if not p.exists():
         return True
     df = pd.read_csv(p, parse_dates=["date"])
-    # Lineage columns (_source/_fetched_at/_run_id) are always kept — this used
-    # to silently cherry-pick only the value columns and drop them.
     cols = [c for c in ["date", "brent_usd", "wti_usd", "_source", "_fetched_at", "_run_id"]
             if c in df.columns]
     return upsert_table(client, "oil_prices", clean_records(df[cols]), on_conflict="date")
@@ -223,12 +185,7 @@ def sync_price_model_results(client) -> bool:
         return False
 
 
-# ----------------------------------------------------------------------
-# Main runner
-# ----------------------------------------------------------------------
-
 def run() -> bool:
-    """Returns True only if every table synced cleanly — see upsert_table()'s docstring."""
     logger.info("=" * 50)
     logger.info("[Supabase] Starting sync")
     logger.info("=" * 50)

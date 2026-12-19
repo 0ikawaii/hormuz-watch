@@ -1,12 +1,3 @@
-"""
-hormuz_watch/api/routes_auth.py
-
-Registration, login (issues a JWT), current-user lookup, and a demo
-tier-upgrade endpoint. /auth/upgrade exists so tiered rate limiting is
-demonstrable without a real billing integration — Phase 8 (Stripe tiers)
-is the natural replacement for it.
-"""
-
 from fastapi import APIRouter, Depends, HTTPException, status
 from fastapi.security import OAuth2PasswordRequestForm
 from sqlalchemy.orm import Session
@@ -58,7 +49,6 @@ def me(current_user: User = Depends(get_current_user)):
 
 @router.post("/upgrade", response_model=UserOut)
 def upgrade_to_pro(current_user: User = Depends(get_current_user), db: Session = Depends(get_db)):
-    """Demo-only self-upgrade to the 'pro' tier — no billing behind this yet (see Phase 8)."""
     current_user.tier = "pro"
     db.commit()
     db.refresh(current_user)

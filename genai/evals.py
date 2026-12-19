@@ -1,29 +1,3 @@
-"""
-hormuz_watch/genai/evals.py
-
-Evaluates the "Ask HormuzWatch" RAG assistant against a golden set of
-~20 hand-written Q&A pairs (genai/golden_qa.json), scoring:
-
-  - retrieval_precision: for questions with known expected_keywords, did
-    ANY retrieved document actually contain one of them? (a proxy for
-    "did retrieval find relevant material" — a full precision/recall eval
-    would need per-document relevance judgments, which this project
-    doesn't have annotated)
-  - answer_keyword_match: did the expected keyword make it into the
-    final generated answer (did the info survive end-to-end)?
-  - faithfulness: Gemini-as-judge — is the answer fully supported by the
-    retrieved context, with no unsupported/hallucinated claims?
-
-Dynamic questions (no expected_keywords — e.g. "what's the CURRENT HRI
-score") skip the keyword metrics and are scored on faithfulness only,
-since there's no fixed "correct" answer to match against.
-
-Output: data/processed/rag_evals_report.json
-
-Usage:
-    python genai/evals.py
-"""
-
 import json
 import sys
 import time
@@ -79,7 +53,6 @@ def score_faithfulness(context_docs: list, answer_text: str) -> dict:
     if response_text is None:
         return {"faithful": None, "reasoning": "judge call failed"}
     try:
-        # Judge responses sometimes come wrapped in ```json fences despite the prompt — strip them.
         cleaned = response_text.strip().removeprefix("```json").removeprefix("```").removesuffix("```").strip()
         return json.loads(cleaned)
     except json.JSONDecodeError:

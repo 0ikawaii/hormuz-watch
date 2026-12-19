@@ -1,22 +1,3 @@
-"""
-hormuz_watch/genai/corpus.py
-
-Builds the retrieval corpus for the "Ask HormuzWatch" RAG assistant from
-the project's existing outputs — no separate content pipeline, this
-reads the same files the dashboard and API already read.
-
-Document types:
-  - methodology: static, hand-written descriptions of how the HRI/VAR/
-    XGBoost models work (for definitional questions)
-  - gdelt_event: recent raw GDELT events
-  - news_article: NewsAPI articles (title + description)
-  - hri_week: weekly-aggregated Hormuz Risk Index summaries
-  - backtest_event: historical event backtest results
-  - model_summary: VAR/XGBoost performance summaries
-
-Each document is a dict: {id, text, source, date, url}
-"""
-
 import json
 from pathlib import Path
 
@@ -212,7 +193,6 @@ def _load_model_summaries() -> list:
 
 
 def build_corpus() -> list:
-    """Assemble the full document corpus from every available source."""
     corpus = list(METHODOLOGY_DOCS)
     corpus += _load_gdelt_events()
     corpus += _load_news_articles()

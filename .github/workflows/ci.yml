@@ -18,10 +18,6 @@ jobs:
           python-version: "3.11"
           cache: "pip"
 
-      # Curated subset, not the full requirements.txt — the test suite is
-      # pure logic (data_quality, dag, model_validation, api/rate_limit),
-      # it never touches torch/transformers/dbt/streamlit, and installing
-      # those on every push would slow CI down for no reason.
       - name: Install test dependencies
         run: |
           cd hormuz_watch

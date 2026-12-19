@@ -1,16 +1,3 @@
-"""
-hormuz_watch/api/auth.py
-
-Password hashing (bcrypt via passlib) and JWT issuance/verification
-(python-jose, HS256). get_current_user is the FastAPI dependency every
-data endpoint uses to require a valid bearer token.
-
-JWT_SECRET_KEY should be set in .env for any real deployment — without
-it, a random key is generated per process start, which invalidates every
-previously-issued token whenever the API restarts. Fine for local dev,
-not for production.
-"""
-
 import os
 import secrets
 from datetime import datetime, timedelta, timezone

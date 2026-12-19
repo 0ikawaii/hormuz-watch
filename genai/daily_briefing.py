@@ -1,16 +1,3 @@
-"""
-hormuz_watch/genai/daily_briefing.py
-
-Agentic daily briefing: pulls the latest Hormuz Risk Index reading and
-the most recent NewsAPI/GDELT events, asks Gemini to synthesize a
-3-sentence human-readable briefing, then posts it to Slack (via
-ingestion/alerts.py — same webhook as DAG failure alerts) and saves it
-to data/processed/daily_briefing.json for the dashboard.
-
-Usage:
-    python genai/daily_briefing.py
-"""
-
 import json
 import sys
 from datetime import datetime, timezone

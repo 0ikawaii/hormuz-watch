@@ -1,10 +1,3 @@
-"""
-hormuz_watch/api/routes_risk.py
-
-Hormuz Risk Index endpoints — every route requires a bearer token and is
-rate-limited by the caller's account tier.
-"""
-
 from typing import List, Optional
 
 import pandas as pd

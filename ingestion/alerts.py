@@ -1,19 +1,3 @@
-"""
-hormuz_watch/ingestion/alerts.py
-
-Failure alerting for the DAG pipeline (dag.py). Posts a Slack message via
-an incoming webhook if SLACK_WEBHOOK_URL is configured in .env; silently
-skips (same pattern as supabase_sync.py) if it isn't, so alerting stays
-optional and free.
-
-To add email instead/as well: swap send_slack_alert's body for an
-smtplib call gated on SMTP_* env vars — same "skip if not configured" shape.
-
-Usage:
-    from alerts import send_slack_alert, format_dag_failure_alert
-    send_slack_alert(format_dag_failure_alert(run_id, errors))
-"""
-
 import os
 import requests
 from loguru import logger

@@ -1,19 +1,3 @@
-"""
-hormuz_watch/ingestion/newsapi_collector.py
-
-Collects real news article text/titles/links mentioning the Strait of
-Hormuz from NewsAPI (https://newsapi.org). FREE tier: 100 requests/day,
-articles from the last month only.
-
-This fills a gap GDELT's doc API leaves — that endpoint is heavily
-rate-limited from cloud IPs (see gdelt_collector.py's docstring), so
-this is a second, more reliable source of real article text for the
-News Feed and (eventually) the sentiment pipeline.
-
-Usage:
-    python ingestion/newsapi_collector.py
-"""
-
 import os
 from datetime import datetime, timedelta
 
@@ -21,7 +5,6 @@ import pandas as pd
 from loguru import logger
 from base_collector import BaseCollector
 
-# NewsAPI's free tier only returns articles from the last ~29 days.
 FREE_TIER_MAX_DAYS_BACK = 29
 
 QUERY = '"Strait of Hormuz" OR "Persian Gulf tanker" OR "Iran oil tanker" OR "Hormuz oil"'
@@ -41,10 +24,6 @@ class NewsAPICollector(BaseCollector):
 
     def fetch_hormuz_articles(self, days_back: int = FREE_TIER_MAX_DAYS_BACK,
                               page_size: int = 100) -> pd.DataFrame:
-        """
-        Fetch recent articles mentioning Hormuz-related terms.
-        Returns: date, title, description, url, domain, author
-        """
         if not self.api_key:
             return pd.DataFrame()
 

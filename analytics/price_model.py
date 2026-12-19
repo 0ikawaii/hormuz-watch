@@ -1,24 +1,3 @@
-"""
-hormuz_watch/analytics/price_model.py
-
-Models how the Hormuz Risk Index (HRI) propagates into oil price movements
-using a Vector Autoregression (VAR) model — a classic econometric technique
-for analysing how multiple time series influence each other over time.
-
-Questions this model answers:
-  - If the risk index spikes today, how does Brent crude respond over
-    the next N days? (Impulse Response Function)
-  - How much of the variance in oil prices can be explained by past
-    risk index movements? (Variance Decomposition)
-  - Given the current risk trajectory, what's a naive N-day price forecast?
-
-Output: data/processed/price_impact_results.json
-  Contains: impulse response values, variance decomposition, forecast
-
-Usage:
-    python analytics/price_model.py
-"""
-
 import json
 import warnings
 from pathlib import Path
@@ -29,17 +8,13 @@ from loguru import logger
 
 from model_validation import chronological_split, rmse, naive_baseline_forecast, granger_causality
 
-warnings.filterwarnings("ignore")  # statsmodels can be noisy with convergence warnings
+warnings.filterwarnings("ignore")
 
 PROCESSED_DIR = Path(__file__).parent.parent / "data" / "processed"
 PROCESSED_DIR.mkdir(parents=True, exist_ok=True)
 
 
 def load_data() -> pd.DataFrame:
-    """
-    Load the merged HRI + price series needed for modelling.
-    Returns a DataFrame with: date, hri_score, brent_usd
-    """
     p = PROCESSED_DIR / "hormuz_risk_index.csv"
     if not p.exists():
         logger.error("[PriceModel] hormuz_risk_index.csv not found — run risk_index.py first")
@@ -59,12 +34,6 @@ def load_data() -> pd.DataFrame:
 
 
 def prepare_series(df: pd.DataFrame) -> pd.DataFrame:
-    """
-    Prepare stationary series for VAR modelling.
-    VAR requires stationary data — we use:
-      - daily % change in Brent price (returns)
-      - daily change in HRI score (first difference)
-    """
     df = df.copy()
     df["brent_returns"] = df["brent_usd"].pct_change() * 100
     df["hri_diff"]      = df["hri_score"].diff()
@@ -74,10 +43,6 @@ def prepare_series(df: pd.DataFrame) -> pd.DataFrame:
 
 
 def run_var_model(df: pd.DataFrame, max_lags: int = 5):
-    """
-    Fit a VAR model on [hri_diff, brent_returns].
-    Returns the fitted model and the selected lag order.
-    """
     from statsmodels.tsa.api import VAR
 
     model_data = df[["hri_diff", "brent_returns"]]
@@ -88,7 +53,6 @@ def run_var_model(df: pd.DataFrame, max_lags: int = 5):
 
     model = VAR(model_data)
 
-    # Select lag order using AIC, capped by data availability
     max_possible = min(max_lags, len(model_data) // 3 - 1)
     max_possible = max(1, max_possible)
 
@@ -108,13 +72,6 @@ def run_var_model(df: pd.DataFrame, max_lags: int = 5):
 
 
 def run_out_of_sample_validation(df: pd.DataFrame, max_lags: int = 5, test_fraction: float = 0.2) -> dict:
-    """
-    Chronologically split into train/test (no lookahead), refit VAR on
-    train only, forecast the test horizon, and compare RMSE on
-    brent_returns against a naive 'tomorrow = today' baseline. This is
-    the honest way to check whether the VAR model adds value rather than
-    just fitting in-sample noise.
-    """
     train, test = chronological_split(df, test_fraction=test_fraction)
     if len(train) < 20 or len(test) < 3:
         logger.warning("[PriceModel] Not enough data for out-of-sample validation "
@@ -152,16 +109,9 @@ def run_out_of_sample_validation(df: pd.DataFrame, max_lags: int = 5, test_fract
 
 
 def compute_impulse_response(fitted_model, periods: int = 10) -> dict:
-    """
-    Compute the Impulse Response Function (IRF):
-    "If HRI jumps by 1 unit today, how does brent_returns respond
-    over the next `periods` days?"
-    """
     irf = fitted_model.irf(periods=periods)
 
-    # irf.irfs shape: (periods+1, n_vars, n_vars)
-    # We want: response of brent_returns (index 1) to shock in hri_diff (index 0)
-    response = irf.irfs[:, 1, 0]  # [response_var, impulse_var]
+    response = irf.irfs[:, 1, 0]
 
     return {
         "period": list(range(len(response))),
@@ -174,15 +124,9 @@ def compute_impulse_response(fitted_model, periods: int = 10) -> dict:
 
 
 def compute_variance_decomposition(fitted_model, periods: int = 10) -> dict:
-    """
-    Variance decomposition: what % of the forecast error variance in
-    brent_returns is explained by its own past vs. by HRI shocks?
-    """
     fevd = fitted_model.fevd(periods=periods)
 
-    # fevd.decomp shape: (n_vars, periods, n_vars)
-    # brent_returns is index 1
-    brent_decomp = fevd.decomp[1]  # shape: (periods, n_vars)
+    brent_decomp = fevd.decomp[1]
 
     return {
         "period": list(range(1, periods + 1)),
@@ -196,21 +140,16 @@ def compute_variance_decomposition(fitted_model, periods: int = 10) -> dict:
 
 
 def forecast_prices(df: pd.DataFrame, fitted_model, lag_order: int, steps: int = 7) -> dict:
-    """
-    Naive N-day forecast of Brent returns and reconstructed price levels,
-    given the most recent observed values.
-    """
     last_values = df[["hri_diff", "brent_returns"]].values[-lag_order:]
     forecast = fitted_model.forecast(last_values, steps=steps)
 
-    forecasted_returns = forecast[:, 1]  # brent_returns column
+    forecasted_returns = forecast[:, 1]
 
-    # Reconstruct price levels from the last known price
     last_price = df["brent_usd"].iloc[-1]
     prices = [last_price]
     for r in forecasted_returns:
         prices.append(prices[-1] * (1 + r / 100))
-    prices = prices[1:]  # drop the seed value
+    prices = prices[1:]
 
     last_date = df["date"].iloc[-1]
     forecast_dates = pd.date_range(start=last_date + pd.Timedelta(days=1), periods=steps)
@@ -230,7 +169,6 @@ def forecast_prices(df: pd.DataFrame, fitted_model, lag_order: int, steps: int =
 
 
 def _log_to_mlflow(results: dict, artifact_path):
-    """Best-effort experiment tracking — never lets a logging failure break the analysis."""
     try:
         from mlflow_tracking import setup_mlflow
         import mlflow
@@ -258,10 +196,6 @@ def _log_to_mlflow(results: dict, artifact_path):
 
 
 def run_full_analysis():
-    """
-    Full pipeline: load data, fit VAR, compute IRF + FEVD + forecast,
-    save results to JSON.
-    """
     logger.info("=" * 50)
     logger.info("[PriceModel] Running price impact analysis")
     logger.info("=" * 50)
@@ -299,7 +233,6 @@ def run_full_analysis():
 
     _log_to_mlflow(results, out_path)
 
-    # Print human-readable summary
     print("\n" + "=" * 50)
     print("PRICE IMPACT MODEL — SUMMARY")
     print("=" * 50)
