@@ -1,173 +1,16 @@
 {
-  "run_id": "20261219T115635Z",
-  "generated_at": "2026-12-19T11:56:35.182242+00:00",
-  "total_checks": 68,
-  "passed": 60,
-  "failed": 8,
-  "failures": [
-    {
-      "dataset": "eia_oil_prices.csv",
-      "check": "freshness",
-      "passed": false,
-      "detail": "latest=2026-07-06, 166d old (max 10d)"
-    },
-    {
-      "dataset": "eia_gulf_imports.csv",
-      "check": "freshness",
-      "passed": false,
-      "detail": "latest=2026-04-01, 262d old (max 120d)"
-    },
-    {
-      "dataset": "eia_natgas_prices.csv",
-      "check": "freshness",
-      "passed": false,
-      "detail": "latest=2026-06-01, 201d old (max 45d)"
-    },
-    {
-      "dataset": "fred_economic_indicators.csv",
-      "check": "freshness",
-      "passed": false,
-      "detail": "latest=2026-07-14, 158d old (max 5d)"
-    },
-    {
-      "dataset": "fred_economic_indicators.csv",
-      "check": "column_stale_ppi_crude_petroleum",
-      "passed": false,
-      "detail": "value last changed 2015-12-01, 3878d before the file's latest date (max 100d)"
-    },
-    {
-      "dataset": "newsapi_hormuz_articles.csv",
-      "check": "freshness",
-      "passed": false,
-      "detail": "latest=2026-07-14, 158d old (max 3d)"
-    },
-    {
-      "dataset": "alphavantage_commodities.csv",
-      "check": "freshness",
-      "passed": false,
-      "detail": "latest=2026-07-06, 166d old (max 10d)"
-    },
-    {
-      "dataset": "alphavantage_fx.csv",
-      "check": "freshness",
-      "passed": false,
-      "detail": "latest=2026-07-15, 157d old (max 5d)"
-    }
-  ],
+  "run_id": "562530a501ec",
+  "generated_at": "2026-12-20T11:53:03.573640+00:00",
+  "total_checks": 17,
+  "passed": 17,
+  "failed": 0,
+  "failures": [],
   "checks": [
-    {
-      "dataset": "eia_oil_prices.csv",
-      "check": "non_empty",
-      "passed": true,
-      "detail": "509 rows"
-    },
-    {
-      "dataset": "eia_oil_prices.csv",
-      "check": "schema_required_columns",
-      "passed": true,
-      "detail": "all present"
-    },
-    {
-      "dataset": "eia_oil_prices.csv",
-      "check": "range_brent_usd",
-      "passed": true,
-      "detail": "within range"
-    },
-    {
-      "dataset": "eia_oil_prices.csv",
-      "check": "range_wti_usd",
-      "passed": true,
-      "detail": "within range"
-    },
-    {
-      "dataset": "eia_oil_prices.csv",
-      "check": "freshness",
-      "passed": false,
-      "detail": "latest=2026-07-06, 166d old (max 10d)"
-    },
-    {
-      "dataset": "eia_oil_prices.csv",
-      "check": "no_future_dates",
-      "passed": true,
-      "detail": "ok"
-    },
-    {
-      "dataset": "eia_oil_prices.csv",
-      "check": "column_stale_brent_usd",
-      "passed": true,
-      "detail": "value last changed 2026-07-06, 0d before the file's latest date (max 10d)"
-    },
-    {
-      "dataset": "eia_oil_prices.csv",
-      "check": "column_stale_wti_usd",
-      "passed": true,
-      "detail": "value last changed 2026-07-06, 0d before the file's latest date (max 10d)"
-    },
-    {
-      "dataset": "eia_gulf_imports.csv",
-      "check": "non_empty",
-      "passed": true,
-      "detail": "319 rows"
-    },
-    {
-      "dataset": "eia_gulf_imports.csv",
-      "check": "schema_required_columns",
-      "passed": true,
-      "detail": "all present"
-    },
-    {
-      "dataset": "eia_gulf_imports.csv",
-      "check": "range_imports_mb",
-      "passed": true,
-      "detail": "within range"
-    },
-    {
-      "dataset": "eia_gulf_imports.csv",
-      "check": "freshness",
-      "passed": false,
-      "detail": "latest=2026-04-01, 262d old (max 120d)"
-    },
-    {
-      "dataset": "eia_gulf_imports.csv",
-      "check": "no_future_dates",
-      "passed": true,
-      "detail": "ok"
-    },
-    {
-      "dataset": "eia_natgas_prices.csv",
-      "check": "non_empty",
-      "passed": true,
-      "detail": "24 rows"
-    },
-    {
-      "dataset": "eia_natgas_prices.csv",
-      "check": "schema_required_columns",
-      "passed": true,
-      "detail": "all present"
-    },
-    {
-      "dataset": "eia_natgas_prices.csv",
-      "check": "range_natgas_usd_mmbtu",
-      "passed": true,
-      "detail": "within range"
-    },
-    {
-      "dataset": "eia_natgas_prices.csv",
-      "check": "freshness",
-      "passed": false,
-      "detail": "latest=2026-06-01, 201d old (max 45d)"
-    },
-    {
-      "dataset": "eia_natgas_prices.csv",
-      "check": "no_future_dates",
-      "passed": true,
-      "detail": "ok"
-    },
     {
       "dataset": "gdelt_daily_risk_timeline.csv",
       "check": "non_empty",
       "passed": true,
-      "detail": "913 rows"
+      "detail": "914 rows"
     },
     {
       "dataset": "gdelt_daily_risk_timeline.csv",
@@ -197,7 +40,7 @@
       "dataset": "gdelt_daily_risk_timeline.csv",
       "check": "freshness",
       "passed": true,
-      "detail": "latest=2026-12-18, 1d old (max 3d)"
+      "detail": "latest=2026-12-19, 1d old (max 3d)"
     },
     {
       "dataset": "gdelt_daily_risk_timeline.csv",
@@ -227,19 +70,13 @@
       "dataset": "gdelt_hormuz_events.csv",
       "check": "freshness",
       "passed": true,
-      "detail": "latest=2026-12-18, 1d old (max 3d)"
+      "detail": "latest=2026-12-19, 1d old (max 3d)"
     },
     {
       "dataset": "gdelt_hormuz_events.csv",
       "check": "no_future_dates",
       "passed": true,
       "detail": "ok"
-    },
-    {
-      "dataset": "gdelt_hormuz_news.csv",
-      "check": "file_exists_optional",
-      "passed": true,
-      "detail": "not fetched this run (best-effort dataset \u2014 expected to be absent sometimes)"
     },
     {
       "dataset": "worldbank_country_indicators.csv",
@@ -255,213 +92,21 @@
     },
     {
       "dataset": "worldbank_country_indicators.csv",
-      "check": "range_gdp_growth_pct",
-      "passed": true,
-      "detail": "within range"
-    },
-    {
-      "dataset": "worldbank_country_indicators.csv",
       "check": "range_inflation_pct",
       "passed": true,
       "detail": "within range"
     },
     {
-      "dataset": "fred_economic_indicators.csv",
+      "dataset": "worldbank_latest_2024.csv",
       "check": "non_empty",
       "passed": true,
-      "detail": "4213 rows"
+      "detail": "17 rows"
     },
     {
-      "dataset": "fred_economic_indicators.csv",
+      "dataset": "worldbank_latest_2024.csv",
       "check": "schema_required_columns",
       "passed": true,
       "detail": "all present"
-    },
-    {
-      "dataset": "fred_economic_indicators.csv",
-      "check": "range_brent_price_usd",
-      "passed": true,
-      "detail": "within range"
-    },
-    {
-      "dataset": "fred_economic_indicators.csv",
-      "check": "range_wti_price_usd",
-      "passed": true,
-      "detail": "within range"
-    },
-    {
-      "dataset": "fred_economic_indicators.csv",
-      "check": "freshness",
-      "passed": false,
-      "detail": "latest=2026-07-14, 158d old (max 5d)"
-    },
-    {
-      "dataset": "fred_economic_indicators.csv",
-      "check": "no_future_dates",
-      "passed": true,
-      "detail": "ok"
-    },
-    {
-      "dataset": "fred_economic_indicators.csv",
-      "check": "column_stale_brent_price_usd",
-      "passed": true,
-      "detail": "value last changed 2026-07-06, 8d before the file's latest date (max 10d)"
-    },
-    {
-      "dataset": "fred_economic_indicators.csv",
-      "check": "column_stale_wti_price_usd",
-      "passed": true,
-      "detail": "value last changed 2026-07-06, 8d before the file's latest date (max 10d)"
-    },
-    {
-      "dataset": "fred_economic_indicators.csv",
-      "check": "column_stale_natgas_henry_hub",
-      "passed": true,
-      "detail": "value last changed 2026-07-06, 8d before the file's latest date (max 10d)"
-    },
-    {
-      "dataset": "fred_economic_indicators.csv",
-      "check": "column_stale_epu_us_daily",
-      "passed": true,
-      "detail": "value last changed 2026-07-14, 0d before the file's latest date (max 10d)"
-    },
-    {
-      "dataset": "fred_economic_indicators.csv",
-      "check": "column_stale_ppi_crude_petroleum",
-      "passed": false,
-      "detail": "value last changed 2015-12-01, 3878d before the file's latest date (max 100d)"
-    },
-    {
-      "dataset": "fred_economic_indicators.csv",
-      "check": "column_stale_epu_global",
-      "passed": true,
-      "detail": "value last changed 2026-06-01, 43d before the file's latest date (max 100d)"
-    },
-    {
-      "dataset": "fred_economic_indicators.csv",
-      "check": "column_stale_us_cpi",
-      "passed": true,
-      "detail": "value last changed 2026-06-01, 43d before the file's latest date (max 100d)"
-    },
-    {
-      "dataset": "fred_economic_indicators.csv",
-      "check": "column_stale_ppi_all_commodities",
-      "passed": true,
-      "detail": "value last changed 2026-06-01, 43d before the file's latest date (max 100d)"
-    },
-    {
-      "dataset": "newsapi_hormuz_articles.csv",
-      "check": "non_empty",
-      "passed": true,
-      "detail": "92 rows"
-    },
-    {
-      "dataset": "newsapi_hormuz_articles.csv",
-      "check": "schema_required_columns",
-      "passed": true,
-      "detail": "all present"
-    },
-    {
-      "dataset": "newsapi_hormuz_articles.csv",
-      "check": "freshness",
-      "passed": false,
-      "detail": "latest=2026-07-14, 158d old (max 3d)"
-    },
-    {
-      "dataset": "newsapi_hormuz_articles.csv",
-      "check": "no_future_dates",
-      "passed": true,
-      "detail": "ok"
-    },
-    {
-      "dataset": "alphavantage_commodities.csv",
-      "check": "non_empty",
-      "passed": true,
-      "detail": "10380 rows"
-    },
-    {
-      "dataset": "alphavantage_commodities.csv",
-      "check": "schema_required_columns",
-      "passed": true,
-      "detail": "all present"
-    },
-    {
-      "dataset": "alphavantage_commodities.csv",
-      "check": "range_wti_usd_av",
-      "passed": true,
-      "detail": "within range"
-    },
-    {
-      "dataset": "alphavantage_commodities.csv",
-      "check": "range_brent_usd_av",
-      "passed": true,
-      "detail": "within range"
-    },
-    {
-      "dataset": "alphavantage_commodities.csv",
-      "check": "range_natgas_usd_av",
-      "passed": true,
-      "detail": "within range"
-    },
-    {
-      "dataset": "alphavantage_commodities.csv",
-      "check": "freshness",
-      "passed": false,
-      "detail": "latest=2026-07-06, 166d old (max 10d)"
-    },
-    {
-      "dataset": "alphavantage_commodities.csv",
-      "check": "no_future_dates",
-      "passed": true,
-      "detail": "ok"
-    },
-    {
-      "dataset": "alphavantage_commodities.csv",
-      "check": "column_stale_wti_usd_av",
-      "passed": true,
-      "detail": "value last changed 2026-07-06, 0d before the file's latest date (max 10d)"
-    },
-    {
-      "dataset": "alphavantage_commodities.csv",
-      "check": "column_stale_brent_usd_av",
-      "passed": true,
-      "detail": "value last changed 2026-07-06, 0d before the file's latest date (max 10d)"
-    },
-    {
-      "dataset": "alphavantage_fx.csv",
-      "check": "non_empty",
-      "passed": true,
-      "detail": "101 rows"
-    },
-    {
-      "dataset": "alphavantage_fx.csv",
-      "check": "schema_required_columns",
-      "passed": true,
-      "detail": "all present"
-    },
-    {
-      "dataset": "alphavantage_fx.csv",
-      "check": "range_usd_jpy",
-      "passed": true,
-      "detail": "within range"
-    },
-    {
-      "dataset": "alphavantage_fx.csv",
-      "check": "range_usd_cny",
-      "passed": true,
-      "detail": "within range"
-    },
-    {
-      "dataset": "alphavantage_fx.csv",
-      "check": "freshness",
-      "passed": false,
-      "detail": "latest=2026-07-15, 157d old (max 5d)"
-    },
-    {
-      "dataset": "alphavantage_fx.csv",
-      "check": "no_future_dates",
-      "passed": true,
-      "detail": "ok"
     }
   ]
 }
