@@ -1,6 +1,6 @@
 {
-  "run_id": "b8f02ca91eba",
-  "generated_at": "2026-12-21T14:42:50.007211+00:00",
+  "run_id": "3e26ef9295d9",
+  "generated_at": "2026-12-22T13:45:44.126243+00:00",
   "total_checks": 18,
   "passed": 18,
   "failed": 0,
@@ -10,7 +10,7 @@
       "dataset": "gdelt_daily_risk_timeline.csv",
       "check": "non_empty",
       "passed": true,
-      "detail": "915 rows"
+      "detail": "916 rows"
     },
     {
       "dataset": "gdelt_daily_risk_timeline.csv",
@@ -40,7 +40,7 @@
       "dataset": "gdelt_daily_risk_timeline.csv",
       "check": "freshness",
       "passed": true,
-      "detail": "latest=2026-12-20, 1d old (max 3d)"
+      "detail": "latest=2026-12-21, 1d old (max 3d)"
     },
     {
       "dataset": "gdelt_daily_risk_timeline.csv",
@@ -70,7 +70,7 @@
       "dataset": "gdelt_hormuz_events.csv",
       "check": "freshness",
       "passed": true,
-      "detail": "latest=2026-12-20, 1d old (max 3d)"
+      "detail": "latest=2026-12-21, 1d old (max 3d)"
     },
     {
       "dataset": "gdelt_hormuz_events.csv",
