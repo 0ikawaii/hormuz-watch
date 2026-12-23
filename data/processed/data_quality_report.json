@@ -1,8 +1,8 @@
 {
-  "run_id": "3e26ef9295d9",
-  "generated_at": "2026-12-22T13:45:44.126243+00:00",
-  "total_checks": 18,
-  "passed": 18,
+  "run_id": "42889485b674",
+  "generated_at": "2026-12-23T13:30:39.004938+00:00",
+  "total_checks": 12,
+  "passed": 12,
   "failed": 0,
   "failures": [],
   "checks": [
@@ -10,7 +10,7 @@
       "dataset": "gdelt_daily_risk_timeline.csv",
       "check": "non_empty",
       "passed": true,
-      "detail": "916 rows"
+      "detail": "917 rows"
     },
     {
       "dataset": "gdelt_daily_risk_timeline.csv",
@@ -40,7 +40,7 @@
       "dataset": "gdelt_daily_risk_timeline.csv",
       "check": "freshness",
       "passed": true,
-      "detail": "latest=2026-12-21, 1d old (max 3d)"
+      "detail": "latest=2026-12-22, 1d old (max 3d)"
     },
     {
       "dataset": "gdelt_daily_risk_timeline.csv",
@@ -70,49 +70,13 @@
       "dataset": "gdelt_hormuz_events.csv",
       "check": "freshness",
       "passed": true,
-      "detail": "latest=2026-12-21, 1d old (max 3d)"
+      "detail": "latest=2026-12-22, 1d old (max 3d)"
     },
     {
       "dataset": "gdelt_hormuz_events.csv",
       "check": "no_future_dates",
       "passed": true,
       "detail": "ok"
-    },
-    {
-      "dataset": "worldbank_country_indicators.csv",
-      "check": "non_empty",
-      "passed": true,
-      "detail": "504 rows"
-    },
-    {
-      "dataset": "worldbank_country_indicators.csv",
-      "check": "schema_required_columns",
-      "passed": true,
-      "detail": "all present"
-    },
-    {
-      "dataset": "worldbank_country_indicators.csv",
-      "check": "range_gdp_growth_pct",
-      "passed": true,
-      "detail": "within range"
-    },
-    {
-      "dataset": "worldbank_country_indicators.csv",
-      "check": "range_inflation_pct",
-      "passed": true,
-      "detail": "within range"
-    },
-    {
-      "dataset": "worldbank_latest_2024.csv",
-      "check": "non_empty",
-      "passed": true,
-      "detail": "17 rows"
-    },
-    {
-      "dataset": "worldbank_latest_2024.csv",
-      "check": "schema_required_columns",
-      "passed": true,
-      "detail": "all present"
     }
   ]
 }
